@@ -1,58 +1,106 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Placement Job Portal
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A job and application tracker portal, built with Laravel, Vue 3, Inertia and Tailwind CSS.
 
-## About Laravel
+This is an internship project. It uses fake sample data only. Never commit real passwords, API keys or personal data.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Part     | Used here                                   |
+| -------- | ------------------------------------------- |
+| Backend  | Laravel 13, PHP 8.3 or newer                |
+| Frontend | Vue 3, Inertia 2, Tailwind CSS 3, Vite 8    |
+| Auth     | Laravel Breeze                              |
+| Database | MySQL 8 (tests use in-memory SQLite)        |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Requirements
 
-## Learning Laravel
+- PHP 8.3+ with the `curl`, `fileinfo`, `mbstring`, `openssl`, `pdo_mysql`, `pdo_sqlite`, `xml` and `zip` extensions
+- Composer 2
+- Node 22.12+ and npm
+- MySQL 8
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+**Windows:** use [Laragon](https://laragon.org) or [Laravel Herd](https://herd.laravel.com/windows), or install PHP, Composer, Node and [MySQL](https://dev.mysql.com/downloads/mysql/) separately. If you installed PHP from the zip file, run `php --ini` to find `php.ini` and remove the leading `;` from the `extension=` lines for the extensions above. `xml` is built in and has no line of its own.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+**macOS:** [Laravel Herd](https://herd.laravel.com).
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+**Fedora:** Herd is not available for Linux yet, so use the system packages:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+sudo dnf install php-cli php-mbstring php-xml php-mysqlnd php-pdo composer nodejs npm mysql-server
+sudo systemctl enable --now mysqld
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Check your versions before continuing:
 
-## Contributing
+```bash
+php -v
+php -m
+composer -V
+node -v
+npm -v
+mysql --version
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+`php -m` lists the enabled PHP extensions.
 
-## Code of Conduct
+## Setup
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+1. Clone the repository and install dependencies:
 
-## Security Vulnerabilities
+   ```bash
+   git clone https://github.com/azmy1-wq/placement-job-portal.git
+   cd placement-job-portal
+   composer install
+   npm install
+   ```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+2. Create a database and a local user. Open a MySQL shell as an administrator (`sudo mysql` on Linux, `mysql -u root -p` elsewhere, or the MySQL Command Line Client from the Windows Start menu) and run this with a password of your own:
 
-## License
+   ```sql
+   CREATE DATABASE placement_job_portal CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   CREATE USER 'portal_user'@'localhost' IDENTIFIED BY 'choose-a-local-password';
+   GRANT ALL PRIVILEGES ON placement_job_portal.* TO 'portal_user'@'localhost';
+   ```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+3. Create your environment file and application key:
+
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+
+   Then set `DB_PASSWORD` in `.env` to the password you chose. `.env` is ignored by Git and must stay that way.
+
+4. Create the tables, add the sample user and build the frontend:
+
+   ```bash
+   php artisan migrate --seed
+   npm run build
+   ```
+
+## Run
+
+Use two terminals:
+
+```bash
+php artisan serve
+```
+
+```bash
+npm run dev
+```
+
+Open <http://localhost:8000>. The seeded sample login is `test@example.com` with the password `password`. It is for local use only.
+
+## Test
+
+```bash
+php artisan test
+```
+
+## Branches
+
+- `main` holds stable code.
+- `develop` is where finished work is merged.
+- Feature branches such as `feat/w1-project-bootstrap` start from `develop` and return to it through a pull request.
