@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -77,6 +78,20 @@ class ProfileTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($user->fresh());
+    }
+
+    public function test_employer_cannot_delete_their_account_while_they_own_a_company(): void
+    {
+        $owner = Company::factory()->create()->owner;
+
+        $this->actingAs($owner)
+            ->from('/profile')
+            ->delete('/profile', ['password' => 'password'])
+            ->assertRedirect('/profile')
+            ->assertSessionHas('error');
+
+        $this->assertModelExists($owner);
+        $this->assertAuthenticatedAs($owner);
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void
