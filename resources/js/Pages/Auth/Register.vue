@@ -9,6 +9,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 const form = useForm({
     name: '',
     email: '',
+    role: 'candidate',
     password: '',
     password_confirmation: '',
 });
@@ -55,6 +56,28 @@ const submit = () => {
 
                 <InputError class="mt-2" :message="form.errors.email" />
             </div>
+
+            <fieldset class="mt-4">
+                <legend class="text-sm font-medium text-gray-700">
+                    I am registering as
+                </legend>
+                <label
+                    v-for="role in ['candidate', 'employer']"
+                    :key="role"
+                    class="me-6 mt-2 inline-flex items-center text-sm capitalize text-gray-700"
+                >
+                    <input
+                        v-model="form.role"
+                        type="radio"
+                        name="role"
+                        :value="role"
+                        class="me-2 border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                    />
+                    {{ role }}
+                </label>
+
+                <InputError class="mt-2" :message="form.errors.role" />
+            </fieldset>
 
             <div class="mt-4">
                 <InputLabel for="password" value="Password" />

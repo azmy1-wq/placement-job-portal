@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Policies;
+
+use App\Enums\OpportunityStatus;
+use App\Enums\UserRole;
+use App\Models\Opportunity;
+use App\Models\User;
+use Illuminate\Auth\Access\Response;
+
+class OpportunityPolicy
+{
+    /**
+     * Guests may browse, so the user is optional. Drafts and closed offers stay private.
+     */
+    public function view(?User $user, Opportunity $opportunity): bool
+    {
+        return $opportunity->isActive()
+            || ($user !== null && ($user->hasRole(UserRole::Admin) || $user->ownsCompany($opportunity->company_id)));
+    }
+
+    public function create(User $user): bool
+    {
+        return $user->hasRole(UserRole::Employer) && $user->company !== null;
+    }
+
+    /**
+     * An opportunity removed by an admin is frozen, so its owner cannot bring it back.
+     */
+    public function update(User $user, Opportunity $opportunity): bool
+    {
+        return $user->ownsCompany($opportunity->company_id)
+            && $opportunity->status !== OpportunityStatus::Removed;
+    }
+
+    public function publish(User $user, Opportunity $opportunity): Response
+    {
+        if (! $this->update($user, $opportunity)) {
+            return Response::deny();
+        }
+
+        return $user->company->isVerified()
+            ? Response::allow()
+            : Response::deny('Your company must be verified before you can publish.');
+    }
+
+    public function close(User $user, Opportunity $opportunity): bool
+    {
+        return $this->update($user, $opportunity);
+    }
+
+    public function delete(User $user, Opportunity $opportunity): bool
+    {
+        return $this->update($user, $opportunity);
+    }
+}
