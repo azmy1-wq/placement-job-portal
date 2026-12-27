@@ -46,7 +46,7 @@ class DashboardService
     }
 
     /**
-     * The resume is not a step yet, because there is no way to upload one.
+     * The resume is not a step yet, because it is sent with each application and not kept on the profile.
      *
      * @return array{percent: int, steps: list<array{key: string, done: bool}>}
      */
@@ -128,8 +128,8 @@ class DashboardService
                     'changed_at' => $change->created_at,
                     'opportunity' => $opportunity->title,
                     'company' => $opportunity->company->name,
-                    // Closed offers answer 403, so they get no link.
-                    'slug' => $opportunity->isActive() ? $opportunity->slug : null,
+                    // Removed offers answer 403, so they get no link.
+                    'slug' => $opportunity->isPublic() ? $opportunity->slug : null,
                 ];
             })
             ->all();

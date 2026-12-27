@@ -35,6 +35,9 @@ class OpportunityResource extends JsonResource
             'company' => $this->whenLoaded('company', fn (): array => [
                 'name' => $this->company->name,
                 'city' => $this->company->city,
+                'industry' => $this->company->industry,
+                'website' => $this->company->website,
+                'description' => $this->company->description,
             ]),
             'skills' => $this->whenLoaded('skills', fn (): array => $this->skills->map(fn (Skill $skill): array => [
                 'id' => $skill->id,

@@ -11,11 +11,12 @@ use Illuminate\Auth\Access\Response;
 class OpportunityPolicy
 {
     /**
-     * Guests may browse, so the user is optional. Drafts and closed offers stay private.
+     * Guests may browse, so the user is optional. A closed or expired offer keeps its page, which says
+     * that it no longer accepts applications. Drafts and removed offers stay private.
      */
     public function view(?User $user, Opportunity $opportunity): bool
     {
-        return $opportunity->isActive()
+        return $opportunity->isPublic()
             || ($user !== null && ($user->hasRole(UserRole::Admin) || $user->ownsCompany($opportunity->company_id)));
     }
 

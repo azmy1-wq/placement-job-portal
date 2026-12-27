@@ -10,6 +10,8 @@ use InvalidArgumentException;
 
 class AccountService
 {
+    public function __construct(private readonly ApplicationService $applications) {}
+
     /**
      * @param  array{name: string, email: string, password: string}  $data
      */
@@ -34,6 +36,11 @@ class AccountService
             throw new BusinessRuleException('Delete your company profile before deleting your account.');
         }
 
+        $resumes = $user->candidateProfile?->applications()->pluck('resume_path')->all() ?? [];
+
         $user->delete();
+
+        // The database rows go with the user, but the files do not.
+        $this->applications->deleteResumes($resumes);
     }
 }
