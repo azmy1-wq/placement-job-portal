@@ -42,9 +42,9 @@ const destroy = () =>
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h1 class="text-xl font-semibold leading-tight text-gray-800">
                 My company
-            </h2>
+            </h1>
         </template>
 
         <div class="mx-auto max-w-3xl py-12">
@@ -63,7 +63,7 @@ const destroy = () =>
                     <FormField id="description" v-model="form.description" as="textarea" label="Description" :error="form.errors.description" />
 
                     <div class="flex gap-4">
-                        <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
+                        <PrimaryButton :processing="form.processing">Save</PrimaryButton>
                         <DangerButton v-if="company" type="button" @click="destroy">Delete</DangerButton>
                     </div>
                 </form>

@@ -72,9 +72,9 @@ const submit = () => {
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h1 class="text-xl font-semibold leading-tight text-gray-800">
                 Opportunity
-            </h2>
+            </h1>
         </template>
 
         <div class="mx-auto max-w-3xl py-12">
@@ -114,7 +114,7 @@ const submit = () => {
                         <InputError class="mt-2" :message="form.errors.skills" />
                     </fieldset>
 
-                    <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
+                    <PrimaryButton :processing="form.processing">Save</PrimaryButton>
                 </form>
             </PageCard>
         </div>
