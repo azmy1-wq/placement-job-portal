@@ -10,7 +10,8 @@ import { ref } from 'vue';
 
 defineProps({ companies: { type: Object, required: true } });
 
-const rejecting = ref(null);
+/** { action: 'reject' | 'unverify', company }, while the reason window is open. */
+const moderating = ref(null);
 </script>
 
 <template>
@@ -19,7 +20,7 @@ const rejecting = ref(null);
     <AuthenticatedLayout>
         <template #header>
             <h1 class="text-xl font-semibold leading-tight text-gray-800">Companies</h1>
-            <p class="mt-1 text-sm text-gray-600">Only verified companies can publish and search candidates.</p>
+            <p class="mt-1 text-sm text-gray-600">Only verified companies can submit opportunities and search candidates.</p>
         </template>
 
         <div class="py-6 lg:py-8">
@@ -34,6 +35,10 @@ const rejecting = ref(null);
                             <p class="font-medium text-gray-900">{{ company.name }}</p>
                             <p class="text-sm text-gray-600">
                                 {{ [label(company.verification_status), company.industry, company.city].filter(Boolean).join(', ') }}
+                            </p>
+                            <p class="text-sm text-gray-600">
+                                Owner: {{ company.owner.name }}, {{ company.active_opportunities_count }} active
+                                {{ company.active_opportunities_count === 1 ? 'opportunity' : 'opportunities' }}
                             </p>
                             <p v-if="company.website" class="break-all text-sm text-gray-600">{{ company.website }}</p>
                         </div>
@@ -52,9 +57,17 @@ const rejecting = ref(null);
                                 v-if="company.verification_status === 'pending'"
                                 type="button"
                                 class="py-2 text-red-700 hover:underline"
-                                @click="rejecting = company"
+                                @click="moderating = { action: 'reject', company }"
                             >
                                 Reject<span class="sr-only"> {{ company.name }}</span>
+                            </button>
+                            <button
+                                v-if="company.verification_status === 'verified'"
+                                type="button"
+                                class="py-2 text-red-700 hover:underline"
+                                @click="moderating = { action: 'unverify', company }"
+                            >
+                                Remove verification<span class="sr-only"> of {{ company.name }}</span>
                             </button>
                         </div>
                     </li>
@@ -65,10 +78,10 @@ const rejecting = ref(null);
         </div>
 
         <ReasonModal
-            :url="rejecting && route('admin.companies.reject', rejecting.id)"
-            :title="`Reject ${rejecting?.name ?? 'company'}`"
-            action="Reject"
-            @close="rejecting = null"
+            :url="moderating && route(`admin.companies.${moderating.action}`, moderating.company.id)"
+            :title="`${moderating?.action === 'unverify' ? 'Remove the verification of' : 'Reject'} ${moderating?.company.name ?? 'company'}`"
+            :action="moderating?.action === 'unverify' ? 'Remove verification' : 'Reject'"
+            @close="moderating = null"
         />
     </AuthenticatedLayout>
 </template>

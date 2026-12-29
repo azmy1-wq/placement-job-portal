@@ -4,3 +4,6 @@ export const label = (value) => {
 
     return text.charAt(0).toUpperCase() + text.slice(1);
 };
+
+/** "application.status_changed" becomes "Application status changed". */
+export const actionLabel = (action) => label(action.replace('.', '_'));
