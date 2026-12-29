@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityAction;
 use App\Enums\ApplicationStatus;
 use App\Enums\ApplyState;
 use App\Enums\UserRole;
@@ -10,15 +11,19 @@ use App\Models\Application;
 use App\Models\CandidateProfile;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Notifications\ApplicationStatusChangedNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
 class ApplicationService
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     /**
      * Resumes are private: this disk is not reachable from a public URL.
      */
@@ -64,12 +69,7 @@ class ApplicationService
                 $application->applied_at = now();
                 $application->save();
 
-                $history = $application->statusHistories()->make([
-                    'from_status' => $previousStatus,
-                    'to_status' => ApplicationStatus::Submitted,
-                ]);
-                $history->changedBy()->associate($profile->user_id);
-                $history->save();
+                $this->recordStatus($application, $previousStatus, $profile->user);
 
                 return $application;
             });
@@ -86,11 +86,86 @@ class ApplicationService
     }
 
     /**
+     * One step forward or a rejection. Only the employer's own actions go through here.
+     */
+    public function changeStatus(Application $application, ApplicationStatus $to, User $employer, ?string $note = null): void
+    {
+        DB::transaction(function () use ($application, $to, $employer, $note): void {
+            // Read again under a lock: the candidate may have withdrawn since the page was loaded.
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+
+            if (! in_array($to, $application->status->nextForEmployer(), true)) {
+                throw new BusinessRuleException(
+                    "This application is now \"{$application->status->label()}\", so it cannot move to \"{$to->label()}\"."
+                );
+            }
+
+            $this->moveTo($application, $to, $employer, $note);
+        });
+    }
+
+    public function withdraw(Application $application, User $candidate): void
+    {
+        DB::transaction(function () use ($application, $candidate): void {
+            $application = Application::query()->lockForUpdate()->findOrFail($application->id);
+
+            if (! $application->status->canBeWithdrawn()) {
+                throw new BusinessRuleException('This application can no longer be withdrawn.');
+            }
+
+            $this->moveTo($application, ApplicationStatus::Withdrawn, $candidate);
+        });
+    }
+
+    /**
      * @param  array<int, ?string>  $paths
      */
     public function deleteResumes(array $paths): void
     {
         Storage::disk(self::RESUME_DISK)->delete(array_values(array_filter($paths)));
+    }
+
+    private function moveTo(Application $application, ApplicationStatus $to, User $actor, ?string $note = null): void
+    {
+        $from = $application->status;
+        $application->status = $to;
+        $application->save();
+
+        $this->recordStatus($application, $from, $actor, $note);
+    }
+
+    /**
+     * History, audit log and notification for a status that was just saved. A first submission only gets a history
+     * entry, because nothing changed stage yet. Call it inside the transaction.
+     */
+    private function recordStatus(Application $application, ?ApplicationStatus $from, User $actor, ?string $note = null): void
+    {
+        $history = $application->statusHistories()->make([
+            'from_status' => $from,
+            'to_status' => $application->status,
+            'note' => $note,
+        ]);
+        $history->changedBy()->associate($actor);
+        $history->save();
+
+        if ($from === null) {
+            return;
+        }
+
+        $this->activity->record(ActivityAction::ApplicationStatusChanged, $application, $actor, [
+            'opportunity_id' => $application->opportunity_id,
+            'from' => $from,
+            'to' => $application->status,
+        ]);
+
+        $recipient = $actor->hasRole(UserRole::Candidate)
+            ? $application->opportunity->company->owner
+            : $application->candidateProfile->user;
+
+        // Queued only once the transaction is saved, so a rollback never announces a change that did not happen.
+        $recipient->notify(
+            (new ApplicationStatusChangedNotification($application, $from, $application->status))->afterCommit()
+        );
     }
 
     /**
@@ -119,11 +194,15 @@ class ApplicationService
     }
 
     /**
-     * The name on disk is random. The candidate's own file name is never used in a path.
+     * The name on disk is a UUID, with the extension of the real content. The candidate's own file name is never used.
      */
     private function storeResume(UploadedFile $resume): string
     {
-        $path = $resume->store(self::RESUME_DIRECTORY, self::RESUME_DISK);
+        $path = $resume->storeAs(
+            self::RESUME_DIRECTORY,
+            Str::uuid().'.'.$resume->guessExtension(),
+            self::RESUME_DISK,
+        );
 
         if ($path === false) {
             throw new RuntimeException('The resume could not be stored.');

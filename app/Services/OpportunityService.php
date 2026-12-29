@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ActivityAction;
 use App\Enums\OpportunityStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Opportunity;
@@ -12,6 +13,8 @@ use Illuminate\Support\Str;
 
 class OpportunityService
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -44,29 +47,50 @@ class OpportunityService
         });
     }
 
-    public function publish(Opportunity $opportunity): void
+    public function publish(Opportunity $opportunity, User $actor): void
     {
-        if ($opportunity->status !== OpportunityStatus::Draft) {
-            throw new BusinessRuleException('Only a draft can be published.');
-        }
+        DB::transaction(function () use ($opportunity, $actor): void {
+            // Read again under a lock, so two requests cannot both change the status.
+            $opportunity = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->id);
 
-        if ($opportunity->deadline_at?->isPast()) {
-            throw new BusinessRuleException('Set a deadline in the future before publishing.');
-        }
+            if ($opportunity->status !== OpportunityStatus::Draft) {
+                throw new BusinessRuleException('Only a draft can be published.');
+            }
 
-        $opportunity->status = OpportunityStatus::Published;
-        $opportunity->published_at = now();
-        $opportunity->save();
+            if ($opportunity->deadline_at?->isPast()) {
+                throw new BusinessRuleException('Set a deadline in the future before publishing.');
+            }
+
+            $opportunity->status = OpportunityStatus::Published;
+            $opportunity->published_at = now();
+            $opportunity->save();
+
+            $this->activity->record(ActivityAction::OpportunityPublished, $opportunity, $actor, [
+                'title' => $opportunity->title,
+                'from' => OpportunityStatus::Draft,
+                'to' => OpportunityStatus::Published,
+            ]);
+        });
     }
 
-    public function close(Opportunity $opportunity): void
+    public function close(Opportunity $opportunity, User $actor): void
     {
-        if ($opportunity->status !== OpportunityStatus::Published) {
-            throw new BusinessRuleException('Only a published opportunity can be closed.');
-        }
+        DB::transaction(function () use ($opportunity, $actor): void {
+            $opportunity = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->id);
 
-        $opportunity->status = OpportunityStatus::Closed;
-        $opportunity->save();
+            if ($opportunity->status !== OpportunityStatus::Published) {
+                throw new BusinessRuleException('Only a published opportunity can be closed.');
+            }
+
+            $opportunity->status = OpportunityStatus::Closed;
+            $opportunity->save();
+
+            $this->activity->record(ActivityAction::OpportunityClosed, $opportunity, $actor, [
+                'title' => $opportunity->title,
+                'from' => OpportunityStatus::Published,
+                'to' => OpportunityStatus::Closed,
+            ]);
+        });
     }
 
     public function delete(Opportunity $opportunity): void

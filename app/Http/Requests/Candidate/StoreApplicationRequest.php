@@ -4,16 +4,23 @@ namespace App\Http\Requests\Candidate;
 
 use App\Exceptions\BusinessRuleException;
 use App\Models\Application;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 
 class StoreApplicationRequest extends FormRequest
 {
-    /**
-     * 2 MB is also PHP's default upload limit, so no php.ini change is needed.
-     */
-    public const RESUME_MAX_KB = 2048;
+    public const RESUME_MAX_KB = 5120;
 
     public const COVER_LETTER_MAX = 5000;
+
+    /**
+     * PHP refuses files above its own upload_max_filesize, which is 2 MB by default. The form shows the real limit.
+     */
+    public static function resumeMaxKb(): int
+    {
+        return (int) min(self::RESUME_MAX_KB, UploadedFile::getMaxFilesize() / 1024);
+    }
 
     public function authorize(): bool
     {
@@ -29,7 +36,7 @@ class StoreApplicationRequest extends FormRequest
     {
         return [
             'cover_letter' => ['required', 'string', 'max:'.self::COVER_LETTER_MAX],
-            'resume' => ['bail', 'nullable', 'file', 'extensions:pdf', 'mimes:pdf', 'max:'.self::RESUME_MAX_KB],
+            'resume' => ['bail', 'nullable', 'file', 'extensions:pdf,docx', 'mimes:pdf,docx', $this->contentMatchesName(...), 'max:'.self::RESUME_MAX_KB],
         ];
     }
 
@@ -40,11 +47,21 @@ class StoreApplicationRequest extends FormRequest
     {
         return [
             'cover_letter.required' => 'Write a short cover letter.',
-            'resume.uploaded' => 'The resume could not be uploaded. It must be 2 MB or smaller.',
-            'resume.extensions' => 'The resume must be a PDF file.',
-            'resume.mimes' => 'The resume must be a PDF file.',
-            'resume.max' => 'The resume must be 2 MB or smaller.',
+            'resume.uploaded' => 'The resume could not be uploaded. It must be '.self::resumeMaxKb() / 1024 .' MB or smaller.',
+            'resume.extensions' => 'The resume must be a PDF or DOCX file.',
+            'resume.mimes' => 'The resume must be a PDF or DOCX file.',
+            'resume.max' => 'The resume must be '.self::RESUME_MAX_KB / 1024 .' MB or smaller.',
         ];
+    }
+
+    /**
+     * Refuses a PDF named .docx, and the reverse: the two rules above accept each half on its own.
+     */
+    private function contentMatchesName(string $attribute, UploadedFile $resume, Closure $fail): void
+    {
+        if ($resume->guessExtension() !== strtolower($resume->getClientOriginalExtension())) {
+            $fail('The content of the resume does not match its extension.');
+        }
     }
 
     /**

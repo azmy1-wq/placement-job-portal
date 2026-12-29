@@ -5,9 +5,22 @@ namespace App\Policies;
 use App\Enums\UserRole;
 use App\Models\CandidateProfile;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 
 class CandidateProfilePolicy
 {
+    /**
+     * Verification stops anyone from registering a company just to browse people.
+     */
+    public function search(User $user): Response
+    {
+        return match (true) {
+            ! $user->hasRole(UserRole::Employer) => Response::deny(),
+            $user->company?->isVerified() ?? false => Response::allow(),
+            default => Response::deny('Your company must be verified before you can search candidates.'),
+        };
+    }
+
     /**
      * Employers see a profile only once its owner has applied to them.
      */

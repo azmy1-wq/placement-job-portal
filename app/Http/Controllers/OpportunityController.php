@@ -80,9 +80,10 @@ class OpportunityController extends Controller
 
         return [
             'state' => $applications->applyState($user, $opportunity, $application),
-            'application' => $application?->only(['status', 'applied_at']),
+            'can_withdraw' => $application !== null && $user->can('withdraw', $application),
+            'application' => $application?->only(['id', 'status', 'applied_at']),
             'cover_letter_max' => StoreApplicationRequest::COVER_LETTER_MAX,
-            'resume_max_kb' => StoreApplicationRequest::RESUME_MAX_KB,
+            'resume_max_kb' => StoreApplicationRequest::resumeMaxKb(),
         ];
     }
 }

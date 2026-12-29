@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin;
+use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Candidate;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ResumeController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -34,6 +37,11 @@ Route::get('/opportunities/{opportunity:slug}/apply', [Candidate\ApplicationCont
 Route::post('/opportunities/{opportunity:slug}/applications', [Candidate\ApplicationController::class, 'store'])
     ->middleware(['auth', 'verified', 'role:candidate', 'throttle:20,1'])->name('opportunities.applications.store');
 
+Route::middleware(['auth', 'verified'])->prefix('applications/{application}')->name('applications.')->group(function () {
+    Route::get('/resume', ResumeController::class)->name('resume');
+    Route::post('/withdraw', [Candidate\ApplicationController::class, 'withdraw'])->middleware('role:candidate')->name('withdraw');
+});
+
 Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidate')->name('candidate.')->group(function () {
     Route::get('/profile', [Candidate\ProfileController::class, 'show'])->name('profile.show');
     Route::post('/profile', [Candidate\ProfileController::class, 'store'])->name('profile.store');
@@ -50,6 +58,18 @@ Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->na
     Route::resource('opportunities', Employer\OpportunityController::class)->except('show');
     Route::patch('/opportunities/{opportunity}/publish', [Employer\OpportunityController::class, 'publish'])->name('opportunities.publish');
     Route::patch('/opportunities/{opportunity}/close', [Employer\OpportunityController::class, 'close'])->name('opportunities.close');
+    Route::get('/opportunities/{opportunity}/applications', [Employer\ApplicationController::class, 'index'])->name('opportunities.applications.index');
+    Route::patch('/applications/{application}/status', [Employer\ApplicationController::class, 'updateStatus'])->name('applications.status');
+    Route::get('/candidates', [Employer\CandidateController::class, 'index'])->middleware('throttle:60,1')->name('candidates.index');
+});
+
+Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/companies', [Admin\CompanyController::class, 'index'])->name('companies.index');
+    Route::patch('/companies/{company}/verify', [Admin\CompanyController::class, 'verify'])->name('companies.verify');
+    Route::patch('/companies/{company}/reject', [Admin\CompanyController::class, 'reject'])->name('companies.reject');
+    Route::get('/opportunities', [Admin\OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::patch('/opportunities/{opportunity}/remove', [Admin\OpportunityController::class, 'remove'])->name('opportunities.remove');
+    Route::get('/activity', ActivityLogController::class)->name('activity.index');
 });
 
 require __DIR__.'/auth.php';

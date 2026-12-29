@@ -2,7 +2,6 @@
 
 namespace App\Policies;
 
-use App\Enums\ApplicationStatus;
 use App\Enums\UserRole;
 use App\Models\Application;
 use App\Models\Opportunity;
@@ -18,6 +17,14 @@ class ApplicationPolicy
     }
 
     /**
+     * The resume is part of the application, so the same people may read it.
+     */
+    public function downloadResume(User $user, Application $application): bool
+    {
+        return $this->view($user, $application);
+    }
+
+    /**
      * Duplicates are not checked here: the unique index is what prevents them.
      */
     public function create(User $user, Opportunity $opportunity): bool
@@ -30,8 +37,7 @@ class ApplicationPolicy
     public function withdraw(User $user, Application $application): bool
     {
         return $this->isApplicant($user, $application)
-            && ! $application->status->isFinal()
-            && $application->status !== ApplicationStatus::Withdrawn;
+            && $application->status->canBeWithdrawn();
     }
 
     /**
