@@ -81,7 +81,7 @@ mysql --version
 
 ## Run
 
-Use two terminals:
+Use three terminals:
 
 ```bash
 php artisan serve
@@ -90,6 +90,12 @@ php artisan serve
 ```bash
 npm run dev
 ```
+
+```bash
+php artisan queue:work
+```
+
+The last one sends the notifications. Without it they wait in the `jobs` table. Restart it after changing PHP code.
 
 Open <http://localhost:8000>. These sample accounts all use the password `password`. They are for local use only.
 
@@ -100,7 +106,9 @@ Open <http://localhost:8000>. These sample accounts all use the password `passwo
 | `employer-b@example.com` | Employer B, to check that A cannot edit B's offers  |
 | `admin@example.com`      | Admin                                               |
 
-New accounts must confirm their email. No email is sent locally: the link is written to `storage/logs/laravel.log`.
+New accounts must confirm their email. No email is sent locally: this link and the notifications are written to `storage/logs/laravel.log`.
+
+Resumes can be up to 5 MB, but PHP accepts only 2 MB by default. Run `php --ini` to find your `php.ini`, set `upload_max_filesize = 6M` and `post_max_size = 8M`, then restart `php artisan serve`. Until then the form shows the 2 MB limit.
 
 ## Test
 
@@ -109,7 +117,7 @@ npm run build
 php artisan test
 ```
 
-The tests use SQLite, so they run without a database server. SQLite skips the `CHECK` constraints. To run them on MySQL, create a second, empty database that `portal_user` can access, because the tests erase it. Then set these variables first, in PowerShell:
+The tests use SQLite, so they run without a database server. SQLite skips the `CHECK` constraints and the full-text index of the candidate search. To run them on MySQL, create a second, empty database that `portal_user` can access, because the tests erase it. Then set these variables first, in PowerShell:
 
 ```powershell
 $env:DB_CONNECTION = "mysql"
