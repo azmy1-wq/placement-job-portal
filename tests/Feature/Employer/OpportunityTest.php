@@ -78,7 +78,7 @@ class OpportunityTest extends TestCase
 
         $this->get("{$url}/edit")->assertForbidden();
         $this->put($url, $this->payload())->assertForbidden();
-        $this->patch("{$url}/publish")->assertForbidden();
+        $this->patch("{$url}/submit")->assertForbidden();
         $this->patch("{$url}/close")->assertForbidden();
         $this->delete($url)->assertForbidden();
 
@@ -122,17 +122,19 @@ class OpportunityTest extends TestCase
             ->assertSessionHasErrors('deadline_at');
     }
 
-    public function test_only_a_verified_company_can_publish(): void
+    public function test_only_a_verified_company_can_submit_for_review(): void
     {
         $pending = Opportunity::factory()->create();
         $verified = Opportunity::factory()->for(Company::factory()->verified())->create();
 
-        $this->actingAs($pending->company->owner)->patch("/employer/opportunities/{$pending->id}/publish")->assertForbidden();
-        $this->actingAs($verified->company->owner)->patch("/employer/opportunities/{$verified->id}/publish")->assertSessionHas('success');
+        $this->actingAs($pending->company->owner)->patch("/employer/opportunities/{$pending->id}/submit")->assertForbidden();
+        $this->actingAs($verified->company->owner)->patch("/employer/opportunities/{$verified->id}/submit")->assertSessionHas('success');
 
         $this->assertSame(OpportunityStatus::Draft, $pending->refresh()->status);
-        $this->assertSame(OpportunityStatus::Published, $verified->refresh()->status);
-        $this->assertNotNull($verified->published_at);
+        $this->assertSame(OpportunityStatus::PendingReview, $verified->refresh()->status);
+        $this->assertNotNull($verified->submitted_at);
+        $this->assertNull($verified->published_at);
+        $this->get("/opportunities/{$pending->slug}")->assertForbidden();
     }
 
     public function test_only_a_published_opportunity_can_be_closed(): void
