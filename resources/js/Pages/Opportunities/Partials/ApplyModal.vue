@@ -22,24 +22,31 @@ const emit = defineEmits(['close']);
 const form = useForm({ cover_letter: '', resume: null });
 const fileInput = ref();
 
-const maxSize = `${props.resumeMaxKb / 1024} MB`;
+const maxSize = `${Math.floor((props.resumeMaxKb / 1024) * 10) / 10} MB`;
 
 const formatSize = (bytes) =>
     bytes < 1024 * 1024
         ? `${Math.max(1, Math.round(bytes / 1024))} KB`
         : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-/** The same rules as the server, which checks again. A PDF starts with "%PDF-", whatever its name says. */
+/** How each accepted file starts, whatever its name says. A DOCX is a ZIP archive. */
+const signatures = { pdf: '%PDF', docx: 'PK\x03\x04' };
+
+/** The same rules as the server, which checks again and looks further into the file. */
 const resumeProblem = async (file) => {
-    if (!file.name.toLowerCase().endsWith('.pdf')) {
-        return 'The resume must be a PDF file.';
+    const signature = signatures[file.name.split('.').pop().toLowerCase()];
+
+    if (!signature) {
+        return 'The resume must be a PDF or DOCX file.';
     }
 
     if (file.size > props.resumeMaxKb * 1024) {
         return `The resume must be ${maxSize} or smaller.`;
     }
 
-    return (await file.slice(0, 5).text()) === '%PDF-' ? null : 'The resume must be a PDF file.';
+    return (await file.slice(0, 4).text()) === signature
+        ? null
+        : 'The content of the resume does not match its extension.';
 };
 
 const chooseResume = async (event) => {
@@ -152,13 +159,13 @@ const close = () => {
                         id="resume"
                         ref="fileInput"
                         type="file"
-                        accept=".pdf,application/pdf"
+                        accept=".pdf,.docx"
                         class="block w-full text-sm text-transparent file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
                         aria-describedby="resume_help"
                         :aria-invalid="Boolean(form.errors.resume)"
                         @change="chooseResume"
                     />
-                    <p id="resume_help" class="mt-2 text-xs text-gray-600">PDF only, {{ maxSize }} at most.</p>
+                    <p id="resume_help" class="mt-2 text-xs text-gray-600">PDF or DOCX, {{ maxSize }} at most.</p>
                 </div>
                 <InputError class="mt-2" :message="form.errors.resume" role="alert" />
             </div>
