@@ -26,6 +26,11 @@ class RoleAccessTest extends TestCase
     {
         return [
             'candidate on employer pages' => ['candidate', '/employer/opportunities'],
+            'candidate on candidate search' => ['candidate', '/employer/candidates'],
+            'admin on candidate search' => ['admin', '/employer/candidates'],
+            'employer on admin companies' => ['employer', '/admin/companies'],
+            'employer on admin opportunities' => ['employer', '/admin/opportunities'],
+            'candidate on the activity log' => ['candidate', '/admin/activity'],
             'employer on candidate pages' => ['employer', '/candidate/profile'],
             'admin on employer pages' => ['admin', '/employer/opportunities'],
             'admin on candidate pages' => ['admin', '/candidate/profile'],
