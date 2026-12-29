@@ -19,7 +19,7 @@ class Opportunity extends Model
     use HasFactory;
 
     /**
-     * Company, author, slug, status and publication date are set by OpportunityService.
+     * Company, author, slug, status, dates and review note are set by OpportunityService and ModerationService.
      *
      * @var list<string>
      */
@@ -58,6 +58,7 @@ class Opportunity extends Model
             'min_years_experience' => 'integer',
             'salary_min' => 'integer',
             'salary_max' => 'integer',
+            'submitted_at' => 'datetime',
             'published_at' => 'datetime',
             'deadline_at' => 'datetime',
         ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ModerationReasonRequest;
 use App\Models\Company;
 use App\Services\ModerationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -25,7 +26,9 @@ class CompanyController extends Controller
         return Inertia::render('Admin/Companies', [
             'companies' => JsonResource::collection(
                 Company::query()
-                    ->select(['id', 'name', 'industry', 'website', 'city', 'verification_status', 'created_at'])
+                    ->select(['id', 'owner_id', 'name', 'industry', 'website', 'city', 'verification_status', 'created_at'])
+                    ->with('owner:id,name')
+                    ->withCount(['opportunities as active_opportunities_count' => fn (Builder $query) => $query->active()])
                     ->orderByRaw("case when verification_status = 'pending' then 0 else 1 end")
                     ->oldest()
                     ->oldest('id')
@@ -50,5 +53,14 @@ class CompanyController extends Controller
         $this->moderation->rejectCompany($company, $request->user(), $request->validated('reason'));
 
         return back()->with('success', "{$company->name} is rejected.");
+    }
+
+    public function unverify(ModerationReasonRequest $request, Company $company): RedirectResponse
+    {
+        Gate::authorize('verify', $company);
+
+        $this->moderation->unverifyCompany($company, $request->user(), $request->validated('reason'));
+
+        return back()->with('success', "{$company->name} is no longer verified.");
     }
 }

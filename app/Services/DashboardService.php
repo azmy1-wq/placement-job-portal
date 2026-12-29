@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\ApplicationStatus;
 use App\Enums\OpportunityStatus;
+use App\Enums\VerificationStatus;
+use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\ApplicationStatusHistory;
 use App\Models\CandidateProfile;
@@ -42,6 +44,19 @@ class DashboardService
             'company' => $company?->only(['name', 'verification_status']),
             'jobs' => $company === null ? null : $this->jobs($company),
             'applicants' => $company === null ? null : $this->applicants($company),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function forAdmin(): array
+    {
+        return [
+            'pendingCompanies' => Company::query()->where('verification_status', VerificationStatus::Pending)->count(),
+            'pendingOpportunities' => Opportunity::query()->where('status', OpportunityStatus::PendingReview)->count(),
+            'activeOpportunities' => Opportunity::query()->active()->count(),
+            'recentActivity' => ActivityLog::query()->with('user:id,name,role')->latest()->latest('id')->limit(5)->get(),
         ];
     }
 
@@ -136,7 +151,7 @@ class DashboardService
     }
 
     /**
-     * Pending means saved as a draft and not published yet.
+     * Pending means not published yet: a draft, waiting for an admin, or rejected.
      *
      * @return array{published: int, expired: int, pending: int}
      */
@@ -151,7 +166,11 @@ class DashboardService
         return [
             'published' => $published,
             'expired' => $published - $company->opportunities()->active()->count(),
-            'pending' => (int) $counts->get(OpportunityStatus::Draft->value, 0),
+            'pending' => (int) $counts->only([
+                OpportunityStatus::Draft->value,
+                OpportunityStatus::PendingReview->value,
+                OpportunityStatus::Rejected->value,
+            ])->sum(),
         ];
     }
 

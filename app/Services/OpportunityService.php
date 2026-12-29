@@ -47,28 +47,33 @@ class OpportunityService
         });
     }
 
-    public function publish(Opportunity $opportunity, User $actor): void
+    /**
+     * Sends a draft or a rejected opportunity to the admins. It becomes public only when one approves it.
+     */
+    public function submit(Opportunity $opportunity, User $actor): void
     {
         DB::transaction(function () use ($opportunity, $actor): void {
             // Read again under a lock, so two requests cannot both change the status.
             $opportunity = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->id);
+            $previous = $opportunity->status;
 
-            if ($opportunity->status !== OpportunityStatus::Draft) {
-                throw new BusinessRuleException('Only a draft can be published.');
+            if (! $previous->canBeSubmitted()) {
+                throw new BusinessRuleException('Only a draft or a rejected opportunity can be submitted for review.');
             }
 
             if ($opportunity->deadline_at?->isPast()) {
-                throw new BusinessRuleException('Set a deadline in the future before publishing.');
+                throw new BusinessRuleException('Set a deadline in the future before submitting.');
             }
 
-            $opportunity->status = OpportunityStatus::Published;
-            $opportunity->published_at = now();
+            $opportunity->status = OpportunityStatus::PendingReview;
+            $opportunity->submitted_at = now();
+            $opportunity->review_note = null;
             $opportunity->save();
 
-            $this->activity->record(ActivityAction::OpportunityPublished, $opportunity, $actor, [
+            $this->activity->record(ActivityAction::OpportunitySubmitted, $opportunity, $actor, [
                 'title' => $opportunity->title,
-                'from' => OpportunityStatus::Draft,
-                'to' => OpportunityStatus::Published,
+                'from' => $previous,
+                'to' => OpportunityStatus::PendingReview,
             ]);
         });
     }

@@ -16,7 +16,7 @@ class OpportunitySeeder extends Seeder
         $verified = Company::query()->where('verification_status', VerificationStatus::Verified)->orderBy('id')->get();
         $unverified = Company::query()->where('verification_status', '!=', VerificationStatus::Verified)->orderBy('id')->get();
 
-        // 24 companies with 4 each, 18 drafts, and one draft per unverified company: 120 in total.
+        // 24 companies with 4 each, 18 not published yet (11 drafts, 6 waiting for review, 1 rejected), and one draft per unverified company: 120 in total.
         foreach ($verified as $index => $company) {
             $this->create($company, 'published', ['deadline_at' => now()->addDays(fake()->numberBetween(3, 60))->startOfHour()]);
             $this->create($company, 'published');
@@ -24,7 +24,12 @@ class OpportunitySeeder extends Seeder
             $this->create($company, $index < 4 ? 'removed' : 'published', $index >= 20 ? ['deadline_at' => now()->addHours(36)->startOfHour()] : []);
 
             if ($index < 18) {
-                $this->create($company, null, $index === 0 ? ['title' => str_repeat('Very long job title ', 7)] : []);
+                $state = match (true) {
+                    $index === 1 => 'rejected',
+                    $index >= 2 && $index <= 7 => 'pendingReview',
+                    default => null,
+                };
+                $this->create($company, $state, $index === 0 ? ['title' => str_repeat('Very long job title ', 7)] : []);
             }
         }
 
@@ -36,7 +41,7 @@ class OpportunitySeeder extends Seeder
     }
 
     /**
-     * @param  'published'|'closed'|'removed'|null  $state  Null creates a draft.
+     * @param  'pendingReview'|'rejected'|'published'|'closed'|'removed'|null  $state  Null creates a draft.
      * @param  array<string, mixed>  $attributes
      */
     private function create(Company $company, ?string $state, array $attributes = []): void

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Candidate;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer;
@@ -56,7 +57,7 @@ Route::middleware(['auth', 'verified', 'role:employer'])->prefix('employer')->na
     Route::get('/company', [Employer\CompanyController::class, 'show'])->name('company.show');
     Route::resource('companies', Employer\CompanyController::class)->only(['store', 'update', 'destroy']);
     Route::resource('opportunities', Employer\OpportunityController::class)->except('show');
-    Route::patch('/opportunities/{opportunity}/publish', [Employer\OpportunityController::class, 'publish'])->name('opportunities.publish');
+    Route::patch('/opportunities/{opportunity}/submit', [Employer\OpportunityController::class, 'submit'])->name('opportunities.submit');
     Route::patch('/opportunities/{opportunity}/close', [Employer\OpportunityController::class, 'close'])->name('opportunities.close');
     Route::get('/opportunities/{opportunity}/applications', [Employer\ApplicationController::class, 'index'])->name('opportunities.applications.index');
     Route::patch('/applications/{application}/status', [Employer\ApplicationController::class, 'updateStatus'])->name('applications.status');
@@ -67,8 +68,12 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/companies', [Admin\CompanyController::class, 'index'])->name('companies.index');
     Route::patch('/companies/{company}/verify', [Admin\CompanyController::class, 'verify'])->name('companies.verify');
     Route::patch('/companies/{company}/reject', [Admin\CompanyController::class, 'reject'])->name('companies.reject');
+    Route::patch('/companies/{company}/unverify', [Admin\CompanyController::class, 'unverify'])->name('companies.unverify');
     Route::get('/opportunities', [Admin\OpportunityController::class, 'index'])->name('opportunities.index');
+    Route::patch('/opportunities/{opportunity}/approve', [Admin\OpportunityController::class, 'approve'])->name('opportunities.approve');
+    Route::patch('/opportunities/{opportunity}/reject', [Admin\OpportunityController::class, 'reject'])->name('opportunities.reject');
     Route::patch('/opportunities/{opportunity}/remove', [Admin\OpportunityController::class, 'remove'])->name('opportunities.remove');
+    Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
     Route::get('/activity', ActivityLogController::class)->name('activity.index');
 });
 

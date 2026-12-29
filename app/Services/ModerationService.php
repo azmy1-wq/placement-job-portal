@@ -9,11 +9,31 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 class ModerationService
 {
     public function __construct(private readonly ActivityLogger $activity) {}
+
+    /**
+     * The review queue is oldest first, so nobody waits behind newer offers. The other lists are newest first.
+     *
+     * @return LengthAwarePaginator<int, Opportunity>
+     */
+    public function opportunities(OpportunityStatus $status): LengthAwarePaginator
+    {
+        $query = Opportunity::query()
+            ->select(['id', 'company_id', 'title', 'slug', 'status', 'submitted_at', 'published_at'])
+            ->with('company:id,name,verification_status')
+            ->withCount('applications')
+            ->where('status', $status);
+
+        return ($status === OpportunityStatus::PendingReview
+            ? $query->oldest('submitted_at')->oldest('id')
+            : $query->latest('published_at')->latest('id')
+        )->paginate(20);
+    }
 
     public function verifyCompany(Company $company, User $admin): void
     {
@@ -60,6 +80,80 @@ class ModerationService
     }
 
     /**
+     * Takes a verification back. The company cannot submit new opportunities, but its live ones stay online:
+     * remove them one by one if they are a problem too.
+     */
+    public function unverifyCompany(Company $company, User $admin, string $reason): void
+    {
+        DB::transaction(function () use ($company, $admin, $reason): void {
+            $company = Company::query()->lockForUpdate()->findOrFail($company->id);
+
+            if (! $company->isVerified()) {
+                throw new BusinessRuleException('This company is not verified.');
+            }
+
+            $company->verification_status = VerificationStatus::Pending;
+            $company->verified_at = null;
+            $company->verifier()->dissociate();
+            $company->save();
+
+            $this->activity->record(ActivityAction::CompanyUnverified, $company, $admin, [
+                'name' => $company->name,
+                'from' => VerificationStatus::Verified,
+                'to' => VerificationStatus::Pending,
+                'reason' => $reason,
+            ]);
+        });
+    }
+
+    public function approveOpportunity(Opportunity $opportunity, User $admin): void
+    {
+        DB::transaction(function () use ($opportunity, $admin): void {
+            $opportunity = $this->lockPending($opportunity);
+
+            // Both can change while the opportunity waits in the queue.
+            if (! $opportunity->company->isVerified()) {
+                throw new BusinessRuleException('Verify the company before approving its opportunities.');
+            }
+
+            if ($opportunity->deadline_at?->isPast()) {
+                throw new BusinessRuleException('The deadline has passed. Reject it so the employer can set a new one.');
+            }
+
+            $opportunity->status = OpportunityStatus::Published;
+            $opportunity->published_at = now();
+            $opportunity->save();
+
+            $this->activity->record(ActivityAction::OpportunityApproved, $opportunity, $admin, [
+                'title' => $opportunity->title,
+                'from' => OpportunityStatus::PendingReview,
+                'to' => OpportunityStatus::Published,
+            ]);
+        });
+    }
+
+    /**
+     * The employer sees the reason, can edit the opportunity and submit it again.
+     */
+    public function rejectOpportunity(Opportunity $opportunity, User $admin, string $reason): void
+    {
+        DB::transaction(function () use ($opportunity, $admin, $reason): void {
+            $opportunity = $this->lockPending($opportunity);
+
+            $opportunity->status = OpportunityStatus::Rejected;
+            $opportunity->review_note = $reason;
+            $opportunity->save();
+
+            $this->activity->record(ActivityAction::OpportunityRejected, $opportunity, $admin, [
+                'title' => $opportunity->title,
+                'from' => OpportunityStatus::PendingReview,
+                'to' => OpportunityStatus::Rejected,
+                'reason' => $reason,
+            ]);
+        });
+    }
+
+    /**
      * Removing hides the page and freezes the opportunity. Its applications are kept.
      */
     public function removeOpportunity(Opportunity $opportunity, User $admin, string $reason): void
@@ -82,5 +176,19 @@ class ModerationService
                 'reason' => $reason,
             ]);
         });
+    }
+
+    /**
+     * Read again under a lock, so two admins cannot decide on the same opportunity.
+     */
+    private function lockPending(Opportunity $opportunity): Opportunity
+    {
+        $opportunity = Opportunity::query()->with('company')->lockForUpdate()->findOrFail($opportunity->id);
+
+        if ($opportunity->status !== OpportunityStatus::PendingReview) {
+            throw new BusinessRuleException('This opportunity is not waiting for review.');
+        }
+
+        return $opportunity;
     }
 }

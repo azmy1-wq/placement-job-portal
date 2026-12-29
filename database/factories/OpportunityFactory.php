@@ -43,6 +43,19 @@ class OpportunityFactory extends Factory
         ];
     }
 
+    public function pendingReview(): static
+    {
+        return $this->state(['status' => OpportunityStatus::PendingReview, 'submitted_at' => now()->subDay()]);
+    }
+
+    public function rejected(): static
+    {
+        return $this->pendingReview()->state([
+            'status' => OpportunityStatus::Rejected,
+            'review_note' => 'Add the main tasks and the required skills.',
+        ]);
+    }
+
     public function published(): static
     {
         return $this->state(['status' => OpportunityStatus::Published, 'published_at' => now()->subDays(30)]);
