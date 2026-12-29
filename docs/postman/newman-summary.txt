@@ -1,0 +1,284 @@
+newman
+
+Placement Job Portal API v1
+
+❏ 1. Accounts and roles
+↳ Register a candidate
+  POST http://localhost:8000/api/v1/register [201 Created, 515B, 339ms]
+  ✓  Response is JSON
+  ✓  Status is 201
+  ✓  data.role is "candidate"
+  ✓  data.email_verified is false
+  ✓  Password is never returned
+
+↳ Register an employer
+  POST http://localhost:8000/api/v1/register [201 Created, 513B, 305ms]
+  ✓  Response is JSON
+  ✓  Status is 201
+  ✓  data.role is "employer"
+
+↳ Register as admin is refused
+  POST http://localhost:8000/api/v1/register [422 Unprocessable Content, 382B, 34ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field role
+
+↳ Log in with a wrong password is refused
+  POST http://localhost:8000/api/v1/login [422 Unprocessable Content, 411B, 236ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field email
+
+↳ Log in as candidate
+  POST http://localhost:8000/api/v1/login [200 OK, 474B, 292ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.role is "candidate"
+  ✓  Token is returned
+
+↳ Log in as employer
+  POST http://localhost:8000/api/v1/login [200 OK, 476B, 295ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.role is "employer"
+  ✓  Token is returned
+
+↳ Log in as employer B
+  POST http://localhost:8000/api/v1/login [200 OK, 478B, 291ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.role is "employer"
+  ✓  Token is returned
+
+↳ Log in as admin
+  POST http://localhost:8000/api/v1/login [200 OK, 463B, 284ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.role is "admin"
+  ✓  Token is returned
+
+↳ Read my account
+  GET http://localhost:8000/api/v1/me [200 OK, 384B, 36ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.email is "candidate@example.com"
+
+↳ Read my account without a token is refused
+  GET http://localhost:8000/api/v1/me [401 Unauthorized, 260B, 15ms]
+  ✓  Response is JSON
+  ✓  Status is 401
+  ✓  Error has a message and no data
+
+↳ Create an opportunity as an unverified account is refused
+  POST http://localhost:8000/api/v1/opportunities [403 Forbidden, 14.3kB, 35ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+❏ 2. Employer opportunities
+↳ Create an opportunity
+  POST http://localhost:8000/api/v1/opportunities [201 Created, 1.01kB, 54ms]
+  ✓  Response is JSON
+  ✓  Status is 201
+  ✓  data.status is "draft"
+  ✓  data.city is "Riverton"
+
+↳ Create an opportunity with invalid data is refused
+  POST http://localhost:8000/api/v1/opportunities [422 Unprocessable Content, 443B, 31ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field title
+  ✓  Error names the field type
+
+↳ Create an opportunity as a candidate is refused
+  POST http://localhost:8000/api/v1/opportunities [403 Forbidden, 15.07kB, 27ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Update my own opportunity
+  PUT http://localhost:8000/api/v1/opportunities/122 [200 OK, 1.01kB, 37ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.title is "Senior PHP developer (Postman)"
+
+↳ Update the opportunity of another company is refused
+  PUT http://localhost:8000/api/v1/opportunities/122 [403 Forbidden, 15.59kB, 39ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Read a draft as a guest is refused
+  GET http://localhost:8000/api/v1/opportunities/122 [403 Forbidden, 13.23kB, 23ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Submit it for review
+  PATCH http://localhost:8000/api/v1/opportunities/122/submit [200 OK, 1.02kB, 41ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.status is "pending_review"
+
+❏ 3. Admin moderation
+↳ Approve as an employer is refused
+  PATCH http://localhost:8000/api/v1/admin/opportunities/122/approve [403 Forbidden, 15.07kB, 27ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Reject without a reason is refused
+  PATCH http://localhost:8000/api/v1/admin/opportunities/122/reject [422 Unprocessable Content, 386B, 44ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field reason
+
+↳ Approve as an admin
+  PATCH http://localhost:8000/api/v1/admin/opportunities/122/approve [200 OK, 636B, 40ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.status is "published"
+
+↳ Approve a second time is a conflict
+  PATCH http://localhost:8000/api/v1/admin/opportunities/122/approve [409 Conflict, 333B, 34ms]
+  ✓  Response is JSON
+  ✓  Status is 409
+  ✓  Error has a message and no data
+
+❏ 4. Public opportunities
+↳ List opportunities
+  GET http://localhost:8000/api/v1/opportunities [200 OK, 19.99kB, 33ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  Envelope has data, links and meta
+  ✓  meta.per_page is 15
+  ✓  Only published offers are listed
+  ✓  The new offer comes first
+
+↳ Filter opportunities
+  GET http://localhost:8000/api/v1/opportunities?work_mode=remote [200 OK, 20.07kB, 32ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  Every offer is remote
+
+↳ Read an opportunity
+  GET http://localhost:8000/api/v1/opportunities/122 [200 OK, 1.02kB, 26ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.status is "published"
+  ✓  Review note is hidden
+
+↳ Read an unknown opportunity
+  GET http://localhost:8000/api/v1/opportunities/999999999 [404 Not Found, 12.64kB, 24ms]
+  ✓  Response is JSON
+  ✓  Status is 404
+  ✓  Error has a message and no data
+
+❏ 5. Applications and resumes
+↳ Apply with a .php file is refused
+  POST http://localhost:8000/api/v1/opportunities/122/apply (node:18743) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[422 Unprocessable Content, 404B, 35ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field resume
+
+↳ Apply with a .html file is refused
+  POST http://localhost:8000/api/v1/opportunities/122/apply [422 Unprocessable Content, 404B, 33ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+  ✓  Error names the field resume
+
+↳ Apply as an employer is refused
+  POST http://localhost:8000/api/v1/opportunities/122/apply [403 Forbidden, 15.07kB, 31ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Apply with a PDF
+  POST http://localhost:8000/api/v1/opportunities/122/apply [201 Created, 446B, 41ms]
+  ✓  Response is JSON
+  ✓  Status is 201
+  ✓  data.status is "submitted"
+  ✓  data.has_resume is true
+  ✓  Storage path is hidden
+
+↳ Apply a second time is a conflict
+  POST http://localhost:8000/api/v1/opportunities/122/apply [409 Conflict, 335B, 36ms]
+  ✓  Response is JSON
+  ✓  Status is 409
+  ✓  Error has a message and no data
+
+↳ Download the resume as the employer
+  GET http://localhost:8000/api/v1/applications/605/resume [200 OK, 517B, 31ms]
+  ✓  Status is 200
+  ✓  It is a PDF download
+
+↳ Download the resume as another employer is refused
+  GET http://localhost:8000/api/v1/applications/605/resume [403 Forbidden, 15.02kB, 36ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+❏ 6. Application status
+↳ Promote my own application is refused
+  PATCH http://localhost:8000/api/v1/applications/605/status [403 Forbidden, 15.07kB, 29ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Change the status as another employer is refused
+  PATCH http://localhost:8000/api/v1/applications/605/status [403 Forbidden, 15.59kB, 30ms]
+  ✓  Response is JSON
+  ✓  Status is 403
+  ✓  Error has a message and no data
+
+↳ Jump from submitted to hired is refused
+  PATCH http://localhost:8000/api/v1/applications/605/status [422 Unprocessable Content, 373B, 34ms]
+  ✓  Response is JSON
+  ✓  Status is 422
+  ✓  Error has a message and no data
+
+↳ Move to under review
+  PATCH http://localhost:8000/api/v1/applications/605/status [200 OK, 724B, 56ms]
+  ✓  Response is JSON
+  ✓  Status is 200
+  ✓  data.status is "under_review"
+  ✓  data.next_statuses is ["shortlisted", "rejected"]
+
+❏ 7. Log out
+↳ Log out
+  POST http://localhost:8000/api/v1/logout [204 No Content, 246B, 26ms]
+  ✓  Status is 204
+
+↳ Use the old token is refused
+  GET http://localhost:8000/api/v1/me [401 Unauthorized, 260B, 19ms]
+  ✓  Response is JSON
+  ✓  Status is 401
+  ✓  Error has a message and no data
+
+┌─────────────────────────┬────────────────────┬───────────────────┐
+│                         │           executed │            failed │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              iterations │                  1 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│                requests │                 39 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│            test-scripts │                 78 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│      prerequest-scripts │                  0 │                 0 │
+├─────────────────────────┼────────────────────┼───────────────────┤
+│              assertions │                135 │                 0 │
+├─────────────────────────┴────────────────────┴───────────────────┤
+│ total run duration: 3.9s                                         │
+├──────────────────────────────────────────────────────────────────┤
+│ total data received: 189.84kB (approx)                           │
+├──────────────────────────────────────────────────────────────────┤
+│ average response time: 79ms [min: 15ms, max: 339ms, s.d.: 100ms] │
+└──────────────────────────────────────────────────────────────────┘

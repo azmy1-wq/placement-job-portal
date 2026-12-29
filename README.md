@@ -127,6 +127,30 @@ $env:DB_DATABASE = "placement_job_portal_test"
 php artisan test
 ```
 
+## API
+
+A small JSON API lives under `/api/v1` and uses the same rules as the website. `POST /api/v1/login` returns a bearer token that lasts 24 hours (`SANCTUM_TOKEN_EXPIRATION`, in minutes). List the endpoints with `php artisan route:list --path=api/v1`.
+
+| Status | Meaning                                                                   |
+| ------ | ------------------------------------------------------------------------- |
+| 401    | No valid token                                                            |
+| 403    | Wrong role, someone else's record, or an unconfirmed or suspended account |
+| 409    | The record changed or already exists, such as a second application        |
+| 422    | Invalid input, or a status that is not the next step                      |
+| 429    | Too many requests: 5 logins a minute for one email, 60 other requests     |
+
+### Postman
+
+`docs/postman/placement-job-portal-api.postman_collection.json` checks the API from the outside. With the sample data loaded and `php artisan serve` running:
+
+```bash
+npx newman run docs/postman/placement-job-portal-api.postman_collection.json --working-dir docs/postman
+```
+
+In the Postman app, import the collection, set the working directory to `docs/postman` in Settings, then use Run collection. Run the folders in order, because each one uses what the one before created. More than three runs in a minute reach the request limit (429). The last result is in `docs/postman/newman-summary.txt`.
+
+`docs/postman/files` holds the test uploads. `shell.php` and `page.html` are harmless and exist to be refused.
+
 ## Query profiling
 
 `scripts/profile-admin-queries.php` measures the admin pages on MySQL. The results are in [docs/ADMIN_AND_PERFORMANCE.md](docs/ADMIN_AND_PERFORMANCE.md). It needs an empty database of its own whose name ends in `_profile`, because `--fill` erases it:
