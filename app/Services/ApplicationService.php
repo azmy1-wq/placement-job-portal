@@ -7,6 +7,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\ApplyState;
 use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
+use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\Application;
 use App\Models\CandidateProfile;
 use App\Models\Opportunity;
@@ -95,7 +96,7 @@ class ApplicationService
             $application = Application::query()->lockForUpdate()->findOrFail($application->id);
 
             if (! in_array($to, $application->status->nextForEmployer(), true)) {
-                throw new BusinessRuleException(
+                throw new InvalidStatusTransitionException(
                     "This application is now \"{$application->status->label()}\", so it cannot move to \"{$to->label()}\"."
                 );
             }

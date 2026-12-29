@@ -20,6 +20,9 @@ class EnsureUserIsActive
             return $next($request);
         }
 
+        // API requests carry a token and have no session to end.
+        abort_unless($request->hasSession(), 403, 'This account is suspended.');
+
         Auth::guard('web')->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

@@ -11,9 +11,31 @@ use Illuminate\Support\Str;
 
 class OpportunitySearch
 {
-    private const PER_PAGE = 12;
+    public const PER_PAGE = 12;
 
     private const MAX_WORDS = 8;
+
+    /**
+     * Unknown values are ignored rather than refused, because people edit and share these URLs.
+     *
+     * @param  array<string, mixed>  $query
+     * @return array{q: ?string, work_mode: ?WorkMode, type: ?OpportunityType, city: ?string}
+     */
+    public function filters(array $query): array
+    {
+        $text = function (string $key) use ($query): ?string {
+            $value = $query[$key] ?? null;
+
+            return is_string($value) && trim($value) !== '' ? Str::limit(trim($value), 100, '') : null;
+        };
+
+        return [
+            'q' => $text('q'),
+            'work_mode' => WorkMode::tryFrom($text('work_mode') ?? ''),
+            'type' => OpportunityType::tryFrom($text('type') ?? ''),
+            'city' => $text('city'),
+        ];
+    }
 
     /**
      * Only active opportunities, newest first. The filters are kept in the page links.
@@ -21,7 +43,7 @@ class OpportunitySearch
      * @param  array{q: ?string, work_mode: ?WorkMode, type: ?OpportunityType, city: ?string}  $filters
      * @return LengthAwarePaginator<int, Opportunity>
      */
-    public function paginate(array $filters): LengthAwarePaginator
+    public function paginate(array $filters, int $perPage = self::PER_PAGE): LengthAwarePaginator
     {
         return Opportunity::query()
             ->active()
@@ -32,7 +54,7 @@ class OpportunitySearch
             ->when($filters['city'], fn (Builder $query, string $city) => $query->where('city', $city))
             ->latest('published_at')
             ->latest('id')
-            ->paginate(self::PER_PAGE)
+            ->paginate($perPage)
             ->appends([
                 ...$filters,
                 'work_mode' => $filters['work_mode']?->value,

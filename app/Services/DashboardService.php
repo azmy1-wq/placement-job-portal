@@ -18,6 +18,8 @@ class DashboardService
 {
     private const TIMELINE_LENGTH = 8;
 
+    public function __construct(private readonly ProfileCompleteness $completeness) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -26,7 +28,7 @@ class DashboardService
         $profile = $user->candidateProfile;
 
         return [
-            'completeness' => $this->completeness($profile),
+            'completeness' => $this->completeness->score($profile?->loadExists(['skills', 'educations', 'experiences'])),
             'applications' => $this->activeApplications($profile),
             'timeline' => $this->timeline($profile),
             'openOpportunities' => Opportunity::query()->active()->count(),
@@ -57,35 +59,6 @@ class DashboardService
             'pendingOpportunities' => Opportunity::query()->where('status', OpportunityStatus::PendingReview)->count(),
             'activeOpportunities' => Opportunity::query()->active()->count(),
             'recentActivity' => ActivityLog::query()->with('user:id,name,role')->latest()->latest('id')->limit(5)->get(),
-        ];
-    }
-
-    /**
-     * The resume is not a step yet, because it is sent with each application and not kept on the profile.
-     *
-     * @return array{percent: int, steps: list<array{key: string, done: bool}>}
-     */
-    private function completeness(?CandidateProfile $profile): array
-    {
-        $profile?->loadExists(['skills', 'educations', 'experiences']);
-
-        $steps = [
-            'headline' => filled($profile?->headline),
-            'bio' => filled($profile?->bio),
-            'phone' => filled($profile?->phone),
-            'city' => filled($profile?->city),
-            'skills' => (bool) $profile?->skills_exists,
-            // Either one counts, so a first-time job seeker can still reach 100%.
-            'background' => $profile?->educations_exists || $profile?->experiences_exists,
-        ];
-
-        return [
-            'percent' => (int) round(count(array_filter($steps)) / count($steps) * 100),
-            'steps' => array_map(
-                fn (string $key, bool $done): array => ['key' => $key, 'done' => $done],
-                array_keys($steps),
-                $steps,
-            ),
         ];
     }
 

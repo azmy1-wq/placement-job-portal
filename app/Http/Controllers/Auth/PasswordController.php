@@ -18,6 +18,9 @@ class PasswordController extends Controller
             'password' => Hash::make($request->validated('password')),
         ]);
 
+        // Whoever has an old token must sign in again with the new password.
+        $request->user()->tokens()->delete();
+
         return back();
     }
 }
