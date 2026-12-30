@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\UserRole;
 use App\Models\CandidateProfile;
 use App\Models\User;
@@ -32,7 +33,7 @@ class CandidateProfilePolicy
 
         return $user->hasRole(UserRole::Employer)
             && $user->company !== null
-            && $profile->applications()->forCompany($user->company)->exists();
+            && $profile->applications()->forCompany($user->company)->where('status', '!=', ApplicationStatus::Withdrawn)->exists();
     }
 
     public function create(User $user): bool
