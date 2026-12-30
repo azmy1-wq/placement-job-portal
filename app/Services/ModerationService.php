@@ -9,6 +9,9 @@ use App\Exceptions\BusinessRuleException;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
+use App\Notifications\CompanyVerificationNotification;
+use App\Notifications\OpportunityReviewedNotification;
+use App\Notifications\PortalNotification;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -56,6 +59,8 @@ class ModerationService
                 'from' => $previous,
                 'to' => VerificationStatus::Verified,
             ]);
+
+            $this->notifyOwner($company, new CompanyVerificationNotification($company, VerificationStatus::Verified));
         });
     }
 
@@ -77,6 +82,8 @@ class ModerationService
                 'to' => VerificationStatus::Rejected,
                 'reason' => $reason,
             ]);
+
+            $this->notifyOwner($company, new CompanyVerificationNotification($company, VerificationStatus::Rejected, $reason));
         });
     }
 
@@ -104,6 +111,8 @@ class ModerationService
                 'to' => VerificationStatus::Pending,
                 'reason' => $reason,
             ]);
+
+            $this->notifyOwner($company, new CompanyVerificationNotification($company, VerificationStatus::Pending, $reason));
         });
     }
 
@@ -134,6 +143,8 @@ class ModerationService
                 'from' => OpportunityStatus::PendingReview,
                 'to' => OpportunityStatus::Published,
             ]);
+
+            $this->notifyOwner($opportunity->company, new OpportunityReviewedNotification($opportunity, OpportunityStatus::Published));
         });
     }
 
@@ -155,6 +166,8 @@ class ModerationService
                 'to' => OpportunityStatus::Rejected,
                 'reason' => $reason,
             ]);
+
+            $this->notifyOwner($opportunity->company, new OpportunityReviewedNotification($opportunity, OpportunityStatus::Rejected, $reason));
         });
     }
 
@@ -180,7 +193,17 @@ class ModerationService
                 'to' => OpportunityStatus::Removed,
                 'reason' => $reason,
             ]);
+
+            $this->notifyOwner($opportunity->company, new OpportunityReviewedNotification($opportunity, OpportunityStatus::Removed, $reason));
         });
+    }
+
+    /**
+     * Queued only once the transaction is saved, so a rollback never announces a decision that did not happen.
+     */
+    private function notifyOwner(Company $company, PortalNotification $notification): void
+    {
+        $company->owner->notify($notification->afterCommit());
     }
 
     /**

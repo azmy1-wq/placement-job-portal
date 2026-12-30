@@ -1,14 +1,20 @@
 <script setup>
+import FormField from '@/Components/FormField.vue';
 import PageCard from '@/Components/PageCard.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { label } from '@/Composables/useLabels';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 
 defineProps({
     opportunities: { type: Object, required: true },
     companyIsVerified: { type: Boolean, required: true },
+    status: { type: String, default: null },
+    statuses: { type: Array, required: true },
 });
+
+const filter = (event) =>
+    router.get(route('employer.opportunities.index'), event.target.value ? { status: event.target.value } : {});
 </script>
 
 <template>
@@ -29,6 +35,11 @@ defineProps({
                 <p v-if="!companyIsVerified" class="mt-2 text-sm text-gray-600">
                     You can prepare drafts now. You can submit them once your company is verified.
                 </p>
+
+                <FormField id="status" :model-value="status ?? ''" as="select" label="Status" class="mt-4 max-w-xs" @change="filter">
+                    <option value="">All statuses</option>
+                    <option v-for="option in statuses" :key="option" :value="option">{{ label(option) }}</option>
+                </FormField>
 
                 <ul class="mt-4 divide-y divide-gray-200">
                     <li
@@ -86,7 +97,7 @@ defineProps({
                         </div>
                     </li>
                 </ul>
-                <p v-if="!opportunities.data.length" class="mt-4 text-gray-600">No opportunities yet.</p>
+                <p v-if="!opportunities.data.length" class="mt-4 text-gray-600">{{ status ? 'No opportunities with this status.' : 'No opportunities yet.' }}</p>
 
                 <Pagination :links="opportunities.links" />
             </PageCard>

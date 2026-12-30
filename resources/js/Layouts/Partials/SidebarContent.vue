@@ -9,6 +9,7 @@ const user = computed(() => usePage().props.auth.user);
 
 const linksByRole = {
     candidate: [
+        { name: 'applications.index', active: 'applications.*', label: 'My applications', icon: 'list' },
         { name: 'candidate.profile.show', active: 'candidate.*', label: 'My profile', icon: 'user' },
     ],
     employer: [
@@ -19,6 +20,8 @@ const linksByRole = {
     admin: [
         { name: 'admin.companies.index', active: 'admin.companies.*', label: 'Companies', icon: 'building' },
         { name: 'admin.opportunities.index', active: 'admin.opportunities.*', label: 'Moderation', icon: 'list' },
+        { name: 'admin.users.index', active: 'admin.users.*', label: 'Users', icon: 'user' },
+        { name: 'admin.skills.index', active: 'admin.skills.*', label: 'Skills', icon: 'check' },
         { name: 'admin.analytics.index', active: 'admin.analytics.*', label: 'Analytics', icon: 'chart' },
         { name: 'admin.activity.index', active: 'admin.activity.*', label: 'Activity log', icon: 'clock' },
     ],
@@ -28,6 +31,13 @@ const navLinks = computed(() => [
     { name: 'dashboard', active: 'dashboard', label: 'Dashboard', icon: 'home' },
     { name: 'opportunities.index', active: 'opportunities.*', label: 'Opportunities', icon: 'search' },
     ...linksByRole[user.value.role],
+    {
+        name: 'notifications.index',
+        active: 'notifications.*',
+        label: 'Notifications',
+        icon: 'bell',
+        count: usePage().props.unreadNotifications,
+    },
 ]);
 
 const logoutForm = useForm({});
@@ -50,6 +60,9 @@ const logoutForm = useForm({});
             >
                 <AppIcon :name="link.icon" />
                 {{ link.label }}
+                <span v-if="link.count" class="ms-auto rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">
+                    {{ link.count }}<span class="sr-only"> unread</span>
+                </span>
             </Link>
         </nav>
 

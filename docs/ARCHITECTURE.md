@@ -4,8 +4,25 @@
 | --- | --- |
 | Task | PK-FS-W1-02 |
 | Author | azmy1-wq |
-| Status | Draft for mentor review |
+| Status | Design of week 1, compared with v1.0.0 in section 0 |
 | Stack | Laravel 13, PHP 8.3+, Vue 3, Inertia 2, Tailwind CSS 3, MySQL 8 |
+
+## 0. What changed in v1.0.0
+
+This is the design written before the code. The rest of the document is unchanged, so the plan and the result can be compared. [DATABASE.md](DATABASE.md) and [API.md](API.md) describe what was built.
+
+| Design | v1.0.0 |
+| --- | --- |
+| Employers publish directly once verified | An admin approves each offer first: `draft`, `pending_review`, then `published` or `rejected` |
+| `education_level` column | `candidate_educations` and `candidate_experiences` tables |
+| No author on an offer | `opportunities.posted_by` |
+| Tests on MySQL only | SQLite by default, and MySQL as well on GitHub Actions |
+| 20 items per page in the API | 15 |
+| Invalid status change answers 409 | 422. A duplicate application is still 409 |
+| API for my applications and withdrawal | On the website only |
+| Hourly job that closes expired offers | Not needed: every query and the apply check compare the deadline |
+| Stretch stories | Not built, except profile completeness and hiring charts |
+| 20,000-row `PerformanceSeeder` | `scripts/profile-admin-queries.php` |
 
 ## 1. Summary
 

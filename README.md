@@ -1,8 +1,36 @@
 # Placement Job Portal
 
-A job and application tracker portal, built with Laravel, Vue 3, Inertia and Tailwind CSS.
+A job and application tracker portal, built with Laravel, Vue 3, Inertia and Tailwind CSS. Candidates find roles and follow their applications, employers manage offers and applicants, and admins keep the site trustworthy.
 
 This is an internship project. It uses fake sample data only. Never commit real passwords, API keys or personal data.
+
+| Read | For |
+| --- | --- |
+| [Walkthrough](docs/WALKTHROUGH.md) | Annotated screenshots of the candidate, employer and admin flows |
+| [API](docs/API.md) | Endpoints, fields and status codes, with a Postman collection |
+| [Database](docs/DATABASE.md) | Tables, constraints, indexes and sample data |
+| [Architecture](docs/ARCHITECTURE.md) | The design, and what changed since |
+| [Security audit](docs/SECURITY_AUDIT.md) | Checks, fixes and known risks |
+| [Runbook](docs/RUNBOOK.md) | Deployment, monitoring and rollback |
+
+## Modules
+
+| # | Module | Candidate | Employer | Admin |
+| --- | --- | --- | --- | --- |
+| 1 | Accounts and roles | Register, confirm the email, sign in | Same | Suspend, reactivate |
+| 2 | Candidate profile | Profile, education, experience, skills | See the people who applied | Read a profile |
+| 3 | Companies | Read a verified company's page | Create and edit a company | Verify, reject, take back |
+| 4 | Opportunities | Read the details and deadline | Draft, submit, edit, close | Approve, reject, remove |
+| 5 | Skills | Add skills with a level | Required and optional skills | Add, rename, delete |
+| 6 | Opportunity search | Keyword, city, type, work mode | Filter own offers by status | List by status |
+| 7 | Applications | Apply once with a private resume, withdraw | List applicants, download resumes | Read-only |
+| 8 | Application tracking | Status and timeline | Move one step at a time | Read the history |
+| 9 | Candidate search | Opt in, off by default | Search, once verified | Search users |
+| 10 | Notifications | Status changes | Applications and decisions | Companies to verify |
+| 11 | Dashboards | Applications by stage | Offers and applicants | Queues and hiring analytics |
+| 12 | Activity log | | | Filter by action, person and date |
+
+The internship brief asks for 12 modules without naming them. This list was derived from its requirements.
 
 ## Stack
 
@@ -108,6 +136,8 @@ Open <http://localhost:8000>. These sample accounts all use the password `passwo
 
 New opportunities go online only after an admin approves them, under Moderation.
 
+For an account outside the sample data, `php artisan portal:create-admin you@example.com "Your Name"` creates an admin and asks for a password.
+
 New accounts must confirm their email. No email is sent locally: this link and the notifications are written to `storage/logs/laravel.log`.
 
 Resumes can be up to 5 MB, but PHP accepts only 2 MB by default. Run `php --ini` to find your `php.ini`, set `upload_max_filesize = 6M` and `post_max_size = 8M`, then restart `php artisan serve`. Until then the form shows the 2 MB limit.
@@ -127,17 +157,13 @@ $env:DB_DATABASE = "placement_job_portal_test"
 php artisan test
 ```
 
+GitHub Actions runs the style check, the build and the tests on SQLite and MySQL for each pull request.
+
 ## API
 
-A small JSON API lives under `/api/v1` and uses the same rules as the website. `POST /api/v1/login` returns a bearer token that lasts 24 hours (`SANCTUM_TOKEN_EXPIRATION`, in minutes). List the endpoints with `php artisan route:list --path=api/v1`.
+A small JSON API lives under `/api/v1` and uses the same rules as the website. `POST /api/v1/login` returns a bearer token that lasts 24 hours (`SANCTUM_TOKEN_EXPIRATION`, in minutes).
 
-| Status | Meaning                                                                   |
-| ------ | ------------------------------------------------------------------------- |
-| 401    | No valid token                                                            |
-| 403    | Wrong role, someone else's record, or an unconfirmed or suspended account |
-| 409    | The record changed or already exists, such as a second application        |
-| 422    | Invalid input, or a status that is not the next step                      |
-| 429    | Too many requests: 5 logins a minute for one email, 60 other requests     |
+[docs/API.md](docs/API.md) lists the endpoints, fields and status codes.
 
 ### Postman
 
@@ -164,6 +190,13 @@ php scripts/profile-admin-queries.php --fill
 ## Deployment
 
 [docs/RUNBOOK.md](docs/RUNBOOK.md) covers the production settings, the release steps, backups, monitoring and rollback. The portal is not deployed yet.
+
+## Known limits
+
+- The portal is not hosted anywhere, so real email delivery and a real certificate are untested.
+- Resumes are not scanned for viruses. See the [security audit](docs/SECURITY_AUDIT.md#4-known-risks-not-fixed) for the other risks.
+- Suspending an employer does not take their offers offline. Remove them under Moderation.
+- The web font comes from fonts.bunny.net, so a page needs the internet to show it.
 
 ## Branches
 

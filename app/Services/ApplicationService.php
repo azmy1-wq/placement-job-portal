@@ -13,6 +13,7 @@ use App\Models\CandidateProfile;
 use App\Models\Opportunity;
 use App\Models\User;
 use App\Notifications\ApplicationStatusChangedNotification;
+use App\Notifications\NewApplicationNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -136,8 +137,8 @@ class ApplicationService
     }
 
     /**
-     * History, audit log and notification for a status that was just saved. A first submission only gets a history
-     * entry, because nothing changed stage yet. Call it inside the transaction.
+     * History, audit log and notification for a status that was just saved. A first submission has no audit entry,
+     * because nothing changed stage yet. Call it inside the transaction.
      */
     private function recordStatus(Application $application, ?ApplicationStatus $from, User $actor, ?string $note = null): void
     {
@@ -150,6 +151,8 @@ class ApplicationService
         $history->save();
 
         if ($from === null) {
+            $application->opportunity->company->owner->notify((new NewApplicationNotification($application))->afterCommit());
+
             return;
         }
 

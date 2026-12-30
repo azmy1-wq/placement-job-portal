@@ -12,6 +12,7 @@ use App\Http\Resources\OpportunityResource;
 use App\Models\Opportunity;
 use App\Models\Skill;
 use App\Services\OpportunityService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,10 +31,21 @@ class OpportunityController extends Controller
             return $this->redirectToCompany();
         }
 
+        $status = $request->query('status');
+        $status = is_string($status) ? OpportunityStatus::tryFrom($status) : null;
+
         return Inertia::render('Employer/Opportunities/Index', [
             'opportunities' => OpportunityResource::collection(
-                Opportunity::query()->forCompany($company)->latest()->latest('id')->paginate(20)
+                Opportunity::query()
+                    ->forCompany($company)
+                    ->when($status, fn (Builder $query, OpportunityStatus $status) => $query->where('status', $status))
+                    ->latest()
+                    ->latest('id')
+                    ->paginate(20)
+                    ->withQueryString()
             ),
+            'status' => $status,
+            'statuses' => OpportunityStatus::cases(),
             'companyIsVerified' => $company->isVerified(),
         ]);
     }

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\Opportunity;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
             'application' => Application::class,
             'company' => Company::class,
             'opportunity' => Opportunity::class,
+            'skill' => Skill::class,
             'user' => User::class,
         ]);
 

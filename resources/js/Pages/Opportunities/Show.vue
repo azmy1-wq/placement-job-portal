@@ -58,7 +58,16 @@ onMounted(() => {
                 All opportunities
             </Link>
             <h1 class="mt-2 break-words text-2xl font-semibold text-gray-900">{{ opportunity.title }}</h1>
-            <p class="mt-1 break-words text-gray-600">{{ opportunity.company.name }}</p>
+            <p class="mt-1 break-words text-gray-600">
+                <Link
+                    v-if="opportunity.company.slug"
+                    :href="route('companies.show', opportunity.company.slug)"
+                    class="hover:underline"
+                >
+                    {{ opportunity.company.name }}
+                </Link>
+                <template v-else>{{ opportunity.company.name }}</template>
+            </p>
 
             <div class="mt-6 grid items-start gap-6 lg:grid-cols-3">
                 <!-- First on a phone, so the deadline and the button do not need scrolling. -->

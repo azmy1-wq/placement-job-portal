@@ -4,20 +4,17 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Candidate;
+use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Employer;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OpportunityController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResumeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => Route::has('register'),
-    ]);
-});
+Route::get('/', fn () => Inertia::render('Welcome'))->name('home');
 
 Route::get('/dashboard', DashboardController::class)->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -30,10 +27,21 @@ Route::middleware('auth')->group(function () {
 Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
 Route::get('/opportunities/{opportunity:slug}', [OpportunityController::class, 'show'])->name('opportunities.show');
 
+Route::get('/companies/{company:slug}', [CompanyController::class, 'show'])->name('companies.show');
+
 Route::get('/opportunities/{opportunity:slug}/apply', [Candidate\ApplicationController::class, 'create'])
     ->middleware(['auth', 'verified'])->name('opportunities.apply');
 Route::post('/opportunities/{opportunity:slug}/applications', [Candidate\ApplicationController::class, 'store'])
     ->middleware(['auth', 'verified', 'role:candidate', 'throttle:20,1'])->name('opportunities.applications.store');
+
+Route::middleware(['auth', 'verified'])->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::patch('/read', [NotificationController::class, 'readAll'])->name('read-all');
+    Route::patch('/{notification}/open', [NotificationController::class, 'open'])->name('open');
+});
+
+Route::get('/applications', [Candidate\ApplicationController::class, 'index'])
+    ->middleware(['auth', 'verified', 'role:candidate'])->name('applications.index');
 
 Route::middleware(['auth', 'verified'])->prefix('applications/{application}')->name('applications.')->group(function () {
     Route::get('/resume', ResumeController::class)->name('resume');
@@ -70,6 +78,11 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::patch('/opportunities/{opportunity}/approve', [Admin\OpportunityController::class, 'approve'])->name('opportunities.approve');
     Route::patch('/opportunities/{opportunity}/reject', [Admin\OpportunityController::class, 'reject'])->name('opportunities.reject');
     Route::patch('/opportunities/{opportunity}/remove', [Admin\OpportunityController::class, 'remove'])->name('opportunities.remove');
+    Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+    Route::get('/users/{user}', [Admin\UserController::class, 'show'])->name('users.show');
+    Route::patch('/users/{user}/suspend', [Admin\UserController::class, 'suspend'])->name('users.suspend');
+    Route::patch('/users/{user}/reactivate', [Admin\UserController::class, 'reactivate'])->name('users.reactivate');
+    Route::resource('skills', Admin\SkillController::class)->only(['index', 'store', 'update', 'destroy']);
     Route::get('/analytics', AnalyticsController::class)->name('analytics.index');
     Route::get('/activity', ActivityLogController::class)->name('activity.index');
 });
