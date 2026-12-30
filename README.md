@@ -11,7 +11,7 @@ This is an internship project. It uses fake sample data only. Never commit real 
 | Backend  | Laravel 13, PHP 8.3 or newer                |
 | Frontend | Vue 3, Inertia 2, Tailwind CSS 3, Vite 8    |
 | Auth     | Laravel Breeze                              |
-| Database | MySQL 8 (tests use in-memory SQLite)        |
+| Database | MySQL 8.0.16+ (tests use in-memory SQLite)  |
 
 ## Requirements
 
@@ -72,10 +72,10 @@ mysql --version
 
    Then set `DB_PASSWORD` in `.env` to the password you chose. `.env` is ignored by Git and must stay that way.
 
-4. Create the tables, add the sample user and build the frontend:
+4. Create the tables, add the sample data and build the frontend:
 
    ```bash
-   php artisan migrate --seed
+   php artisan migrate:fresh --seed
    npm run build
    ```
 
@@ -91,11 +91,29 @@ php artisan serve
 npm run dev
 ```
 
-Open <http://localhost:8000>. The seeded sample login is `test@example.com` with the password `password`. It is for local use only.
+Open <http://localhost:8000>. These sample accounts all use the password `password`. They are for local use only.
+
+| Account                  | Role                                                |
+| ------------------------ | --------------------------------------------------- |
+| `candidate@example.com`  | Candidate                                           |
+| `employer@example.com`   | Employer A                                          |
+| `employer-b@example.com` | Employer B, to check that A cannot edit B's offers  |
+| `admin@example.com`      | Admin                                               |
+
+New accounts must confirm their email. No email is sent locally: the link is written to `storage/logs/laravel.log`.
 
 ## Test
 
 ```bash
+npm run build
+php artisan test
+```
+
+The tests use SQLite, so they run without a database server. SQLite skips the `CHECK` constraints. To run them on MySQL, create a second, empty database that `portal_user` can access, because the tests erase it. Then set these variables first, in PowerShell:
+
+```powershell
+$env:DB_CONNECTION = "mysql"
+$env:DB_DATABASE = "placement_job_portal_test"
 php artisan test
 ```
 

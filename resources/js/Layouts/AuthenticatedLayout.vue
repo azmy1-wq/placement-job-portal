@@ -1,13 +1,29 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import DropdownLink from '@/Components/DropdownLink.vue';
 import NavLink from '@/Components/NavLink.vue';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink.vue';
-import { Link } from '@inertiajs/vue3';
+import FlashMessage from '@/Components/FlashMessage.vue';
+import { Link, usePage } from '@inertiajs/vue3';
 
 const showingNavigationDropdown = ref(false);
+
+const linksByRole = {
+    candidate: [{ name: 'candidate.profile.show', label: 'My profile' }],
+    employer: [
+        { name: 'employer.company.show', label: 'My company' },
+        { name: 'employer.opportunities.index', label: 'My opportunities' },
+    ],
+    admin: [],
+};
+
+const navLinks = computed(() => [
+    { name: 'dashboard', label: 'Dashboard' },
+    { name: 'opportunities.index', label: 'Opportunities' },
+    ...linksByRole[usePage().props.auth.user.role],
+]);
 </script>
 
 <template>
@@ -34,10 +50,12 @@ const showingNavigationDropdown = ref(false);
                                 class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex"
                             >
                                 <NavLink
-                                    :href="route('dashboard')"
-                                    :active="route().current('dashboard')"
+                                    v-for="link in navLinks"
+                                    :key="link.name"
+                                    :href="route(link.name)"
+                                    :active="route().current(link.name)"
                                 >
-                                    Dashboard
+                                    {{ link.label }}
                                 </NavLink>
                             </div>
                         </div>
@@ -141,10 +159,12 @@ const showingNavigationDropdown = ref(false);
                 >
                     <div class="space-y-1 pb-3 pt-2">
                         <ResponsiveNavLink
-                            :href="route('dashboard')"
-                            :active="route().current('dashboard')"
+                            v-for="link in navLinks"
+                            :key="link.name"
+                            :href="route(link.name)"
+                            :active="route().current(link.name)"
                         >
-                            Dashboard
+                            {{ link.label }}
                         </ResponsiveNavLink>
                     </div>
 
@@ -191,6 +211,7 @@ const showingNavigationDropdown = ref(false);
 
             <!-- Page Content -->
             <main>
+                <FlashMessage />
                 <slot />
             </main>
         </div>

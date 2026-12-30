@@ -1,0 +1,80 @@
+<script setup>
+import PageCard from '@/Components/PageCard.vue';
+import Pagination from '@/Components/Pagination.vue';
+import { label } from '@/Composables/useLabels';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Head, Link } from '@inertiajs/vue3';
+
+defineProps({
+    opportunities: { type: Object, required: true },
+    companyIsVerified: { type: Boolean, required: true },
+});
+</script>
+
+<template>
+    <Head title="My opportunities" />
+
+    <AuthenticatedLayout>
+        <template #header>
+            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+                My opportunities
+            </h2>
+        </template>
+
+        <div class="mx-auto max-w-5xl py-12">
+            <PageCard>
+                <Link :href="route('employer.opportunities.create')" class="text-indigo-600 underline">
+                    New opportunity
+                </Link>
+                <p v-if="!companyIsVerified" class="mt-2 text-sm text-gray-600">
+                    You can prepare drafts now. Publishing opens once your company is verified.
+                </p>
+
+                <ul class="mt-4 divide-y divide-gray-200">
+                    <li
+                        v-for="opportunity in opportunities.data"
+                        :key="opportunity.id"
+                        class="flex flex-wrap items-center justify-between gap-4 py-4"
+                    >
+                        <div>
+                            <p class="font-medium text-gray-900">{{ opportunity.title }}</p>
+                            <p class="text-sm text-gray-600">
+                                {{ label(opportunity.status) }}, {{ label(opportunity.type) }}, {{ label(opportunity.work_mode) }}
+                            </p>
+                        </div>
+                        <div v-if="opportunity.status !== 'removed'" class="flex gap-4 text-sm text-indigo-600">
+                            <Link
+                                v-if="opportunity.status === 'draft' && companyIsVerified"
+                                :href="route('employer.opportunities.publish', opportunity.id)"
+                                method="patch"
+                                as="button"
+                            >
+                                Publish
+                            </Link>
+                            <Link
+                                v-if="opportunity.status === 'published'"
+                                :href="route('employer.opportunities.close', opportunity.id)"
+                                method="patch"
+                                as="button"
+                            >
+                                Close
+                            </Link>
+                            <Link :href="route('employer.opportunities.edit', opportunity.id)">Edit</Link>
+                            <Link
+                                :href="route('employer.opportunities.destroy', opportunity.id)"
+                                method="delete"
+                                as="button"
+                                class="text-red-600"
+                            >
+                                Delete
+                            </Link>
+                        </div>
+                    </li>
+                </ul>
+                <p v-if="!opportunities.data.length" class="mt-4 text-gray-600">No opportunities yet.</p>
+
+                <Pagination :links="opportunities.links" />
+            </PageCard>
+        </div>
+    </AuthenticatedLayout>
+</template>
