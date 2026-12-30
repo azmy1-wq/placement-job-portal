@@ -45,7 +45,7 @@ Production values live only in `shared/.env`: owner is the deploy user, group is
 | `DB_PASSWORD` | your own | `<from the password manager>` | Secret |
 | `SESSION_DRIVER` | database | database | |
 | `SESSION_LIFETIME` | 120 | 120 | Minutes |
-| `SESSION_SECURE_COOKIE` | not set | true | Cookie sent over HTTPS only. Missing from `.env.example` |
+| `SESSION_SECURE_COOKIE` | false | true | Cookie sent over HTTPS only |
 | `CACHE_STORE` | database | database | Also stores the rate limits |
 
 ### Queue, mail, files and Sanctum
@@ -82,10 +82,10 @@ Redis, Memcached and AWS keys in `.env.example` are not used with these drivers.
 
 ### Before the first launch
 
-These points block a launch. The first two were found during the rehearsal.
+Do these three things once. The first two were launch gaps found during the rehearsal, closed in v1.0.0.
 
-- **No skills:** the skill list is empty in production. `SkillSeeder` uses Faker, which `composer install --no-dev` removes. Load the list another way, for example with a migration.
-- **No admin:** nobody can register as admin, and the sample accounts are blocked in production. Create the first admin on the server with `php artisan tinker`, and type the password there, not in a script.
+- **Skills:** run `php artisan db:seed --class=SkillSeeder --force`. It adds the 40 skills and can be run again safely. Admins can then edit the list under Skills.
+- **First admin:** run `php artisan portal:create-admin you@example.com "Your Name"`. It asks for the password, so the password does not stay in the shell history. Nobody can register as admin.
 - **Load balancer:** the app does not trust a proxy yet. If HTTPS ends at a load balancer, set `trustProxies` in `bootstrap/app.php` first. Otherwise Laravel sees HTTP, and all visitors share one rate limit.
 
 ### A. Check the release
