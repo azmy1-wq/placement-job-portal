@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests on ${{ matrix.database }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, mysql]
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          # Exists only inside this job.
+          MYSQL_ROOT_PASSWORD: ci-only
+          MYSQL_DATABASE: portal_ci
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -pci-only" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist
+      - run: npm ci
+      - run: npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      - name: Check the code style
+        run: vendor/bin/pint --test
+      - name: Use MySQL and load the sample data
+        if: matrix.database == 'mysql'
+        run: |
+          {
+            echo DB_CONNECTION=mysql
+            echo DB_HOST=127.0.0.1
+            echo DB_DATABASE=portal_ci
+            echo DB_USERNAME=root
+            echo DB_PASSWORD=ci-only
+          } >> "$GITHUB_ENV"
+          DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_DATABASE=portal_ci DB_USERNAME=root DB_PASSWORD=ci-only php artisan migrate:fresh --seed
+      - run: php artisan test
