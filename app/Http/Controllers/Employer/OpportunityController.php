@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Employer;
 
+use App\Enums\OpportunityStatus;
 use App\Enums\OpportunityType;
 use App\Enums\WorkMode;
 use App\Http\Controllers\Controller;
@@ -65,9 +66,11 @@ class OpportunityController extends Controller
 
     public function update(UpdateOpportunityRequest $request, Opportunity $opportunity): RedirectResponse
     {
-        $this->opportunities->update($opportunity, $request->validated());
+        $this->opportunities->update($opportunity, $request->validated(), $request->user());
 
-        return to_route('employer.opportunities.index')->with('success', 'Opportunity updated.');
+        return to_route('employer.opportunities.index')->with('success', $opportunity->refresh()->status === OpportunityStatus::PendingReview
+            ? 'Opportunity saved. It is online only after an admin approves this version.'
+            : 'Opportunity updated.');
     }
 
     public function destroy(Opportunity $opportunity): RedirectResponse

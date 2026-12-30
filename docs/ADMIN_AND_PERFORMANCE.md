@@ -120,7 +120,7 @@ The first version of the funnel query had `WHERE to_status IN (...)` to skip the
 
 ## 4. Known limits
 
-- An employer can edit an opportunity after it was approved, and the new text is not reviewed again. An admin can still remove it.
+- Editing a published opportunity takes it offline until an admin approves the new text. A closed one can no longer be edited.
 - Employers see the decision and the reason in "My opportunities". They get no email about it.
 - The figures cover all time. There is no date filter yet.
 

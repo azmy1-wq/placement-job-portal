@@ -32,6 +32,7 @@ class OpportunityResource extends JsonResource
             'status' => $this->status,
             // Only for the owner, because this resource is also used on public pages.
             'review_note' => $this->when($request->user()?->ownsCompany($this->company_id) ?? false, $this->review_note),
+            'submitted_at' => $this->submitted_at,
             'published_at' => $this->published_at,
             'deadline_at' => $this->deadline_at,
             'company' => $this->whenLoaded('company', fn (): array => [

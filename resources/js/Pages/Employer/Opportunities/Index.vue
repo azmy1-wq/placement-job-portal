@@ -47,7 +47,7 @@ defineProps({
                         </div>
                         <div class="flex flex-wrap gap-4 text-sm text-indigo-600">
                             <Link
-                                v-if="['published', 'closed', 'removed'].includes(opportunity.status)"
+                                v-if="opportunity.status !== 'draft'"
                                 :href="route('employer.opportunities.applications.index', opportunity.id)"
                             >
                                 Applicants
@@ -69,7 +69,7 @@ defineProps({
                                 Close
                             </Link>
                             <Link
-                                v-if="opportunity.status !== 'removed'"
+                                v-if="!['closed', 'removed'].includes(opportunity.status)"
                                 :href="route('employer.opportunities.edit', opportunity.id)"
                             >
                                 Edit

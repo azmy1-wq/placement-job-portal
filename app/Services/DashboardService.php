@@ -118,6 +118,9 @@ class DashboardService
                     'company' => $opportunity->company->name,
                     // Removed offers answer 403, so they get no link.
                     'slug' => $opportunity->isPublic() ? $opportunity->slug : null,
+                    // The page is where candidates withdraw. Without it, they need another way to do so.
+                    'withdraw_id' => ! $opportunity->isPublic() && $change->to_status === $change->application->status
+                        && $change->application->status->canBeWithdrawn() ? $change->application_id : null,
                 ];
             })
             ->all();

@@ -158,4 +158,18 @@ class DashboardTest extends TestCase
         $history->created_at = now()->subDays($daysAgo);
         $history->save();
     }
+
+    public function test_a_candidate_can_withdraw_while_the_opportunity_is_offline(): void
+    {
+        $application = Application::factory()->for(Opportunity::factory()->pendingReview())->create();
+        $this->addHistory($application, 'submitted', daysAgo: 1);
+        $candidate = $application->candidateProfile->user;
+
+        $this->actingAs($candidate)->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+            ->where('timeline.0.slug', null)
+            ->where('timeline.0.withdraw_id', $application->id));
+
+        $this->post("/applications/{$application->id}/withdraw")->assertSessionHas('toast');
+        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('timeline.0.withdraw_id', null));
+    }
 }
