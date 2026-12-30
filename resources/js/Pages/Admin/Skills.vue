@@ -42,14 +42,14 @@ const rename = () =>
             <PageCard>
                 <form class="flex flex-wrap items-end gap-4" @submit.prevent="add">
                     <FormField id="new-skill" v-model="addForm.name" label="New skill" required maxlength="80" :error="addForm.errors.name" />
-                    <PrimaryButton type="submit" :disabled="addForm.processing">Add</PrimaryButton>
+                    <PrimaryButton type="submit" :processing="addForm.processing">Add</PrimaryButton>
                 </form>
 
                 <ul class="mt-6 divide-y divide-gray-200 text-sm">
                     <li v-for="skill in skills" :key="skill.id" class="py-3">
                         <form v-if="renaming === skill.id" class="flex flex-wrap items-end gap-4" @submit.prevent="rename">
                             <FormField id="rename" v-model="renameForm.name" :label="`New name for ${skill.name}`" required maxlength="80" :error="renameForm.errors.name" />
-                            <PrimaryButton type="submit" :disabled="renameForm.processing">Save</PrimaryButton>
+                            <PrimaryButton type="submit" :processing="renameForm.processing">Save</PrimaryButton>
                             <button type="button" class="py-2 font-medium text-gray-700 hover:underline" @click="renaming = null">Cancel</button>
                         </form>
                         <div v-else class="flex flex-wrap items-center justify-between gap-2">
