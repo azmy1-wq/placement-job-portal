@@ -12,7 +12,7 @@ class OpportunityPolicy
 {
     /**
      * Guests may browse, so the user is optional. A closed or expired offer keeps its page, which says
-     * that it no longer accepts applications. Drafts and removed offers stay private.
+     * that it no longer accepts applications. Any other offer stays private.
      */
     public function view(?User $user, Opportunity $opportunity): bool
     {
@@ -26,6 +26,14 @@ class OpportunityPolicy
     public function viewApplications(User $user, Opportunity $opportunity): bool
     {
         return $user->ownsCompany($opportunity->company_id);
+    }
+
+    /**
+     * Approve or reject before publication.
+     */
+    public function review(User $user, Opportunity $opportunity): bool
+    {
+        return $user->hasRole(UserRole::Admin);
     }
 
     /**
@@ -50,7 +58,7 @@ class OpportunityPolicy
             && $opportunity->status !== OpportunityStatus::Removed;
     }
 
-    public function publish(User $user, Opportunity $opportunity): Response
+    public function submit(User $user, Opportunity $opportunity): Response
     {
         if (! $this->update($user, $opportunity)) {
             return Response::deny();
@@ -58,7 +66,7 @@ class OpportunityPolicy
 
         return $user->company->isVerified()
             ? Response::allow()
-            : Response::deny('Your company must be verified before you can publish.');
+            : Response::deny('Your company must be verified before you can submit opportunities.');
     }
 
     public function close(User $user, Opportunity $opportunity): bool

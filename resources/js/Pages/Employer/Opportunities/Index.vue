@@ -27,7 +27,7 @@ defineProps({
                     New opportunity
                 </Link>
                 <p v-if="!companyIsVerified" class="mt-2 text-sm text-gray-600">
-                    You can prepare drafts now. Publishing opens once your company is verified.
+                    You can prepare drafts now. You can submit them once your company is verified.
                 </p>
 
                 <ul class="mt-4 divide-y divide-gray-200">
@@ -36,26 +36,29 @@ defineProps({
                         :key="opportunity.id"
                         class="flex flex-wrap items-center justify-between gap-4 py-4"
                     >
-                        <div>
+                        <div class="min-w-0 break-words">
                             <p class="font-medium text-gray-900">{{ opportunity.title }}</p>
                             <p class="text-sm text-gray-600">
                                 {{ label(opportunity.status) }}, {{ label(opportunity.type) }}, {{ label(opportunity.work_mode) }}
                             </p>
+                            <p v-if="opportunity.status === 'rejected'" class="mt-1 text-sm text-red-700">
+                                Reason: {{ opportunity.review_note }}
+                            </p>
                         </div>
                         <div class="flex flex-wrap gap-4 text-sm text-indigo-600">
                             <Link
-                                v-if="opportunity.status !== 'draft'"
+                                v-if="['published', 'closed', 'removed'].includes(opportunity.status)"
                                 :href="route('employer.opportunities.applications.index', opportunity.id)"
                             >
                                 Applicants
                             </Link>
                             <Link
-                                v-if="opportunity.status === 'draft' && companyIsVerified"
-                                :href="route('employer.opportunities.publish', opportunity.id)"
+                                v-if="['draft', 'rejected'].includes(opportunity.status) && companyIsVerified"
+                                :href="route('employer.opportunities.submit', opportunity.id)"
                                 method="patch"
                                 as="button"
                             >
-                                Publish
+                                Submit for review
                             </Link>
                             <Link
                                 v-if="opportunity.status === 'published'"

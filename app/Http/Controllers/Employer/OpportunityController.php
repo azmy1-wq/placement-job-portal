@@ -79,13 +79,13 @@ class OpportunityController extends Controller
         return to_route('employer.opportunities.index')->with('success', 'Opportunity deleted.');
     }
 
-    public function publish(Request $request, Opportunity $opportunity): RedirectResponse
+    public function submit(Request $request, Opportunity $opportunity): RedirectResponse
     {
-        Gate::authorize('publish', $opportunity);
+        Gate::authorize('submit', $opportunity);
 
-        $this->opportunities->publish($opportunity, $request->user());
+        $this->opportunities->submit($opportunity, $request->user());
 
-        return to_route('employer.opportunities.index')->with('success', 'Opportunity published.');
+        return to_route('employer.opportunities.index')->with('success', 'Sent for review. It goes online once an admin approves it.');
     }
 
     public function close(Request $request, Opportunity $opportunity): RedirectResponse

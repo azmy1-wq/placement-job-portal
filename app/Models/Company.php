@@ -15,7 +15,7 @@ class Company extends Model
     use HasFactory;
 
     /**
-     * Ownership, slug and verification are set by CompanyService, never by request data.
+     * Ownership, slug and verification are set by CompanyService and ModerationService, never by request data.
      *
      * @var list<string>
      */

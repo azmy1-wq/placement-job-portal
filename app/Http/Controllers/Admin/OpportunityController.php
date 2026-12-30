@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\ModerationReasonRequest;
 use App\Models\Opportunity;
 use App\Services\ModerationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -15,29 +16,53 @@ use Inertia\Response;
 
 class OpportunityController extends Controller
 {
+    public function __construct(private readonly ModerationService $moderation) {}
+
     /**
-     * Drafts are left out: nobody but their employer can see them.
+     * Opens on the review queue. Drafts are never listed: only their employer can see them.
      */
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $status = $request->query('status');
+        $status = is_string($status) ? OpportunityStatus::tryFrom($status) : null;
+
+        if ($status === null || $status === OpportunityStatus::Draft) {
+            $status = OpportunityStatus::PendingReview;
+        }
+
         return Inertia::render('Admin/Opportunities', [
-            'opportunities' => JsonResource::collection(
-                Opportunity::query()
-                    ->select(['id', 'company_id', 'title', 'slug', 'status', 'published_at'])
-                    ->with('company:id,name')
-                    ->whereNot('status', OpportunityStatus::Draft)
-                    ->latest('published_at')
-                    ->latest('id')
-                    ->paginate(20)
-            ),
+            'opportunities' => JsonResource::collection($this->moderation->opportunities($status)->withQueryString()),
+            'status' => $status,
+            'statuses' => array_values(array_filter(
+                OpportunityStatus::cases(),
+                fn (OpportunityStatus $case): bool => $case !== OpportunityStatus::Draft,
+            )),
         ]);
     }
 
-    public function remove(ModerationReasonRequest $request, Opportunity $opportunity, ModerationService $moderation): RedirectResponse
+    public function approve(Request $request, Opportunity $opportunity): RedirectResponse
+    {
+        Gate::authorize('review', $opportunity);
+
+        $this->moderation->approveOpportunity($opportunity, $request->user());
+
+        return back()->with('success', "{$opportunity->title} is published.");
+    }
+
+    public function reject(ModerationReasonRequest $request, Opportunity $opportunity): RedirectResponse
+    {
+        Gate::authorize('review', $opportunity);
+
+        $this->moderation->rejectOpportunity($opportunity, $request->user(), $request->validated('reason'));
+
+        return back()->with('success', "{$opportunity->title} is rejected.");
+    }
+
+    public function remove(ModerationReasonRequest $request, Opportunity $opportunity): RedirectResponse
     {
         Gate::authorize('remove', $opportunity);
 
-        $moderation->removeOpportunity($opportunity, $request->user(), $request->validated('reason'));
+        $this->moderation->removeOpportunity($opportunity, $request->user(), $request->validated('reason'));
 
         return back()->with('success', "{$opportunity->title} is removed.");
     }

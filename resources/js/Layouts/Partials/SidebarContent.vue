@@ -19,6 +19,7 @@ const linksByRole = {
     admin: [
         { name: 'admin.companies.index', active: 'admin.companies.*', label: 'Companies', icon: 'building' },
         { name: 'admin.opportunities.index', active: 'admin.opportunities.*', label: 'Moderation', icon: 'list' },
+        { name: 'admin.analytics.index', active: 'admin.analytics.*', label: 'Analytics', icon: 'chart' },
         { name: 'admin.activity.index', active: 'admin.activity.*', label: 'Activity log', icon: 'clock' },
     ],
 };

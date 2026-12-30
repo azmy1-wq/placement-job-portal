@@ -81,17 +81,83 @@ class ModerationTest extends TestCase
         $this->actingAs($opportunity->company->owner)->patch("/employer/opportunities/{$opportunity->id}/close")->assertForbidden();
     }
 
-    public function test_publishing_and_closing_are_logged_once(): void
+    public function test_submitting_and_closing_are_logged_once(): void
     {
         $opportunity = Opportunity::factory()->for(Company::factory()->verified())->create();
         $this->actingAs($opportunity->company->owner);
 
-        foreach (['publish', 'publish', 'close', 'close'] as $action) {
-            $this->patch("/employer/opportunities/{$opportunity->id}/{$action}");
+        $this->patch("/employer/opportunities/{$opportunity->id}/submit")->assertSessionHas('success');
+        $this->patch("/employer/opportunities/{$opportunity->id}/submit")->assertSessionHas('error');
+        $opportunity->forceFill(['status' => 'published'])->save();
+        $this->patch("/employer/opportunities/{$opportunity->id}/close")->assertSessionHas('success');
+        $this->patch("/employer/opportunities/{$opportunity->id}/close")->assertSessionHas('error');
+
+        $this->assertSame(['opportunity.submitted', 'opportunity.closed'], $this->loggedActions());
+        $this->assertSame([$opportunity->company->owner_id], ActivityLog::query()->distinct()->pluck('user_id')->all());
+    }
+
+    public function test_an_approved_opportunity_goes_online(): void
+    {
+        $opportunity = Opportunity::factory()->pendingReview()->for(Company::factory()->verified())->create();
+        $this->get('/opportunities')->assertInertia(fn (Assert $page) => $page->has('opportunities.data', 0));
+
+        $this->patch("/admin/opportunities/{$opportunity->id}/approve")->assertSessionHas('success');
+        $this->patch("/admin/opportunities/{$opportunity->id}/approve")->assertSessionHas('error');
+        $this->patch("/admin/opportunities/{$opportunity->id}/reject", ['reason' => 'Late'])->assertSessionHas('error');
+
+        $this->assertSame(OpportunityStatus::Published, $opportunity->refresh()->status);
+        $this->assertNotNull($opportunity->published_at);
+        $this->assertSame(['opportunity.approved'], $this->loggedActions());
+        $this->get('/opportunities')->assertInertia(fn (Assert $page) => $page->has('opportunities.data', 1));
+    }
+
+    public function test_an_approval_needs_a_verified_company_and_an_open_deadline(): void
+    {
+        $unverified = Opportunity::factory()->pendingReview()->create();
+        $expired = Opportunity::factory()->pendingReview()->for(Company::factory()->verified())->create(['deadline_at' => now()->subHour()]);
+
+        foreach ([$unverified, $expired] as $opportunity) {
+            $this->patch("/admin/opportunities/{$opportunity->id}/approve")->assertSessionHas('error');
+            $this->assertSame(OpportunityStatus::PendingReview, $opportunity->refresh()->status);
         }
 
-        $this->assertSame(['opportunity.published', 'opportunity.closed'], $this->loggedActions());
-        $this->assertSame([$opportunity->company->owner_id], ActivityLog::query()->distinct()->pluck('user_id')->all());
+        $this->assertDatabaseEmpty('activity_logs');
+    }
+
+    public function test_a_rejected_opportunity_can_be_fixed_and_submitted_again(): void
+    {
+        $opportunity = Opportunity::factory()->pendingReview()->for(Company::factory()->verified())->create();
+
+        $this->patch("/admin/opportunities/{$opportunity->id}/reject")->assertSessionHasErrors('reason');
+        $this->patch("/admin/opportunities/{$opportunity->id}/reject", ['reason' => 'No tasks listed'])->assertSessionHas('success');
+        $this->assertSame(OpportunityStatus::Rejected, $opportunity->refresh()->status);
+
+        $this->actingAs($opportunity->company->owner)->get('/employer/opportunities')->assertInertia(fn (Assert $page) => $page
+            ->where('opportunities.data.0.review_note', 'No tasks listed'));
+        $this->patch("/employer/opportunities/{$opportunity->id}/submit")->assertSessionHas('success');
+
+        $this->assertSame(OpportunityStatus::PendingReview, $opportunity->refresh()->status);
+        $this->assertNull($opportunity->review_note);
+    }
+
+    public function test_a_verification_can_be_taken_back(): void
+    {
+        $company = Company::factory()->verified()->create();
+        $live = Opportunity::factory()->published()->for($company)->create();
+        $draft = Opportunity::factory()->for($company)->create();
+
+        $this->patch("/admin/companies/{$company->id}/unverify")->assertSessionHasErrors('reason');
+        $this->patch("/admin/companies/{$company->id}/unverify", ['reason' => 'Wrong website'])->assertSessionHas('success');
+        $this->patch("/admin/companies/{$company->id}/unverify", ['reason' => 'Wrong website'])->assertSessionHas('error');
+
+        $company->refresh();
+        $this->assertSame(VerificationStatus::Pending, $company->verification_status);
+        $this->assertNull($company->verified_at);
+        $this->assertNull($company->verified_by);
+        $this->assertSame(['company.unverified'], $this->loggedActions());
+        $this->assertSame(OpportunityStatus::Published, $live->refresh()->status);
+
+        $this->actingAs($company->owner)->patch("/employer/opportunities/{$draft->id}/submit")->assertForbidden();
     }
 
     public function test_employers_cannot_moderate(): void
@@ -101,6 +167,9 @@ class ModerationTest extends TestCase
 
         $this->patch("/admin/companies/{$opportunity->company_id}/verify")->assertForbidden();
         $this->patch("/admin/companies/{$opportunity->company_id}/reject", ['reason' => 'x'])->assertForbidden();
+        $this->patch("/admin/companies/{$opportunity->company_id}/unverify", ['reason' => 'x'])->assertForbidden();
+        $this->patch("/admin/opportunities/{$opportunity->id}/approve")->assertForbidden();
+        $this->patch("/admin/opportunities/{$opportunity->id}/reject", ['reason' => 'x'])->assertForbidden();
         $this->patch("/admin/opportunities/{$opportunity->id}/remove", ['reason' => 'x'])->assertForbidden();
         $this->assertDatabaseEmpty('activity_logs');
     }
@@ -126,14 +195,24 @@ class ModerationTest extends TestCase
         $pending = Company::factory()->create();
         Opportunity::factory()->for($pending)->create();
         $removed = Opportunity::factory()->removed()->for($pending)->create();
+        $first = Opportunity::factory()->pendingReview()->for($pending)->create(['submitted_at' => now()->subDays(3)]);
+        Opportunity::factory()->pendingReview()->for($pending)->create();
         $this->patch("/admin/companies/{$pending->id}/verify");
         $waiting = Company::factory()->create();
 
-        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('pendingCompanies', 1));
+        $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->where('pendingCompanies', 1)
+            ->where('pendingOpportunities', 2)
+            ->where('activeOpportunities', 0)
+            ->has('recentActivity', 1));
         $this->get('/admin/companies')->assertInertia(fn (Assert $page) => $page
             ->where('companies.data.0.id', $waiting->id)
-            ->missing('companies.data.0.owner_id'));
+            ->where('companies.data.0.owner.name', $waiting->owner->name)
+            ->missing('companies.data.0.owner.email'));
         $this->get('/admin/opportunities')->assertInertia(fn (Assert $page) => $page
+            ->has('opportunities.data', 2)
+            ->where('opportunities.data.0.id', $first->id));
+        $this->get('/admin/opportunities?status=draft')->assertInertia(fn (Assert $page) => $page->where('status', 'pending_review'));
+        $this->get('/admin/opportunities?status=removed')->assertInertia(fn (Assert $page) => $page
             ->has('opportunities.data', 1)
             ->where('opportunities.data.0.id', $removed->id));
         $this->get('/admin/activity?action=company.verified')->assertInertia(fn (Assert $page) => $page

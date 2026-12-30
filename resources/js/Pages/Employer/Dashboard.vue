@@ -24,7 +24,7 @@ const stats = computed(() => [
     {
         label: 'Pending jobs',
         value: props.jobs.pending,
-        hint: 'Drafts not published yet',
+        hint: 'Drafts, in review or rejected',
     },
     {
         label: 'Total applicants',
@@ -46,8 +46,8 @@ const funnel = computed(() =>
 );
 
 const verificationNotices = {
-    pending: 'Your company is waiting for verification. You can prepare drafts now and publish them once it is verified.',
-    rejected: 'Your company was not verified, so you cannot publish. Check your company details.',
+    pending: 'Your company is waiting for verification. You can prepare drafts now and submit them once it is verified.',
+    rejected: 'Your company was not verified, so you cannot submit opportunities. Check your company details.',
 };
 </script>
 

@@ -30,6 +30,8 @@ class OpportunityResource extends JsonResource
             'salary_max' => $this->salary_max,
             'currency' => $this->currency,
             'status' => $this->status,
+            // Only for the owner, because this resource is also used on public pages.
+            'review_note' => $this->when($request->user()?->ownsCompany($this->company_id) ?? false, $this->review_note),
             'published_at' => $this->published_at,
             'deadline_at' => $this->deadline_at,
             'company' => $this->whenLoaded('company', fn (): array => [

@@ -106,6 +106,8 @@ Open <http://localhost:8000>. These sample accounts all use the password `passwo
 | `employer-b@example.com` | Employer B, to check that A cannot edit B's offers  |
 | `admin@example.com`      | Admin                                               |
 
+New opportunities go online only after an admin approves them, under Moderation.
+
 New accounts must confirm their email. No email is sent locally: this link and the notifications are written to `storage/logs/laravel.log`.
 
 Resumes can be up to 5 MB, but PHP accepts only 2 MB by default. Run `php --ini` to find your `php.ini`, set `upload_max_filesize = 6M` and `post_max_size = 8M`, then restart `php artisan serve`. Until then the form shows the 2 MB limit.
@@ -123,6 +125,16 @@ The tests use SQLite, so they run without a database server. SQLite skips the `C
 $env:DB_CONNECTION = "mysql"
 $env:DB_DATABASE = "placement_job_portal_test"
 php artisan test
+```
+
+## Query profiling
+
+`scripts/profile-admin-queries.php` measures the admin pages on MySQL. The results are in [docs/ADMIN_AND_PERFORMANCE.md](docs/ADMIN_AND_PERFORMANCE.md). It needs an empty database of its own whose name ends in `_profile`, because `--fill` erases it:
+
+```powershell
+$env:DB_CONNECTION = "mysql"
+$env:DB_DATABASE = "placement_job_portal_profile"
+php scripts/profile-admin-queries.php --fill
 ```
 
 ## Branches
