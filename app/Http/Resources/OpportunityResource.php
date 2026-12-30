@@ -37,6 +37,8 @@ class OpportunityResource extends JsonResource
             'deadline_at' => $this->deadline_at,
             'company' => $this->whenLoaded('company', fn (): array => [
                 'name' => $this->company->name,
+                // An unverified company has no public page to link to.
+                'slug' => $this->company->isVerified() ? $this->company->slug : null,
                 'city' => $this->company->city,
                 'industry' => $this->company->industry,
                 'website' => $this->company->website,

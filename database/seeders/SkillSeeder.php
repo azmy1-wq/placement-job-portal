@@ -17,10 +17,13 @@ class SkillSeeder extends Seeder
         'Customer Support',
     ];
 
+    /**
+     * Safe in production and safe to run again: no Faker, and existing skills are left alone.
+     */
     public function run(): void
     {
         foreach (self::NAMES as $name) {
-            Skill::factory()->create(['name' => $name, 'slug' => Str::slug($name)]);
+            Skill::query()->firstOrCreate(['slug' => Str::slug($name)], ['name' => $name]);
         }
     }
 }

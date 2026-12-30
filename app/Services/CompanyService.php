@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Enums\VerificationStatus;
 use App\Exceptions\BusinessRuleException;
 use App\Models\Company;
 use App\Models\User;
+use App\Notifications\CompanyAwaitingVerificationNotification;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 class CompanyService
@@ -23,6 +27,8 @@ class CompanyService
         $company->slug = Str::slug($data['name']).'-'.Str::lower(Str::random(6));
         $company->owner()->associate($owner);
         $company->save();
+
+        $this->askForVerification($company);
 
         return $company;
     }
@@ -43,7 +49,12 @@ class CompanyService
             $company->verified_by = null;
         }
 
+        $needsReview = $company->isDirty('name') || $company->isDirty('website');
         $company->save();
+
+        if ($needsReview) {
+            $this->askForVerification($company);
+        }
     }
 
     public function delete(Company $company): void
@@ -53,5 +64,12 @@ class CompanyService
         }
 
         $company->delete();
+    }
+
+    private function askForVerification(Company $company): void
+    {
+        $admins = User::query()->where('role', UserRole::Admin)->where('status', UserStatus::Active)->get();
+
+        Notification::send($admins, new CompanyAwaitingVerificationNotification($company));
     }
 }

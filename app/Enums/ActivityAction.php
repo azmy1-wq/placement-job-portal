@@ -15,5 +15,10 @@ enum ActivityAction: string
     case CompanyVerified = 'company.verified';
     case CompanyRejected = 'company.rejected';
     case CompanyUnverified = 'company.unverified';
+    case UserSuspended = 'user.suspended';
+    case UserReactivated = 'user.reactivated';
+    case SkillCreated = 'skill.created';
+    case SkillRenamed = 'skill.renamed';
+    case SkillDeleted = 'skill.deleted';
     case ResumeDownloadedByAdmin = 'resume.downloaded_by_admin';
 }
