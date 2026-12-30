@@ -70,4 +70,30 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_the_forms_do_not_reveal_which_emails_have_an_account(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $answers = [];
+        foreach ([$user->email, 'nobody@example.com'] as $email) {
+            $this->post('/forgot-password', ['email' => $email])->assertSessionHasNoErrors();
+            $answers['link'][] = session('status');
+
+            $this->post('/reset-password', [
+                'token' => 'guessed',
+                'email' => $email,
+                'password' => 'new-password',
+                'password_confirmation' => 'new-password',
+            ])->assertSessionHasErrors('email');
+            $answers['reset'][] = session('errors')->first('email');
+            $this->app['session']->flush();
+        }
+
+        $this->assertNotNull($answers['link'][0]);
+        $this->assertSame($answers['link'][0], $answers['link'][1]);
+        $this->assertSame($answers['reset'][0], $answers['reset'][1]);
+        Notification::assertSentToTimes($user, ResetPassword::class, 1);
+    }
 }
