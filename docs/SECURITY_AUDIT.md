@@ -1,19 +1,19 @@
 # Security audit and bug fix log
 
-Task PK-FS-W5-02. Line numbers refer to commit `0ce7bd9`, the last fix on the branch `fix/w5-security-audit`.
+Task PK-FS-W5-02. Line numbers refer to commit `b81806e`, the last fix on the branch `fix/w5-security-audit`.
 
 ## 1. How the audit was done
 
 1. List every route and read its middleware, form request, policy and service.
 2. Check the eight areas of the brief. For each one, ask: "Does this still hold if someone skips the page and sends the request directly?"
-3. For each problem in the code, write a test that fails first, then fix it. Before the fixes, 15 test cases failed. All pass now.
+3. For each problem in the code, write a test that fails first, then fix it. Before the fixes, 21 test cases failed. All pass now.
 4. Run the full suite, then check the password and session fixes in the running app.
 
 ## 2. OWASP audit table
 
 | Area | Verified in | Result | Fix |
 | --- | --- | --- | --- |
-| Broken access control (IDOR) | `ApplicationPolicy.php:12-60`, `OpportunityPolicy.php:17-80`, `CompanyPolicy.php:27-35`, `EducationRequest.php:10-17` | Policies compare the owner, not only the role. One gap: a suspended employer could still read their drafts through the public API route. | `41f4597` |
+| Broken access control (IDOR) | `ApplicationPolicy.php:13-65`, `OpportunityPolicy.php:17-80`, `CompanyPolicy.php:27-35`, `EducationRequest.php:10-17` | Policies compare the owner, not only the role. Three gaps: a suspended employer could read their drafts through the public API route, an approved opportunity could be rewritten without a new review, and an employer kept the resume after a withdrawal. | `41f4597`, `401273b`, `b81806e` |
 | SQL injection | `OpportunitySearch.php:84-89`, `CandidateSearch.php:90-137`, `AnalyticsService.php:133-138` | Safe. User input is always a bound parameter. Raw SQL contains only fixed text. `%` and `_` are escaped. | None needed |
 | XSS | `resources/js` (no `v-html`), `resources/views` (no `{!! !!}`), `StoreCompanyRequest.php:23` | Safe. Vue escapes all text, and a company website must start with http or https, so `javascript:` links are refused. | None needed |
 | CSRF and clickjacking | `bootstrap/app.php:21-39`, `config/sanctum.php:41` | CSRF is safe: no route is excluded, a request without a token gets 419, and the API accepts only bearer tokens. But another site could load our pages in a frame. | `fb96c0a` |
@@ -78,10 +78,25 @@ These defects come from this audit. The pull requests have no mentor comments on
 - **Fix:** `0ce7bd9` updates both. `composer audit` and `npm audit` now report nothing.
 - **Check:** no PHPUnit test fits here. `composer audit` is the check to repeat before each release.
 
+### 8. An approved opportunity could be rewritten without a review
+
+- **Problem:** an employer could get a normal text approved and then replace it. They could also change it while an admin was reading it, so the admin approved a text nobody had read.
+- **Root cause:** the update only checked who owns the opportunity, not its status, and the approval did not say which version was read.
+- **Fix:** `401273b`. A changed opportunity goes offline and back to review. The admin page sends the submission date it showed, and an older date is refused. A closed opportunity can no longer be edited.
+- **Trade-off:** even a small correction takes the opportunity offline until it is approved. Candidates can withdraw from their dashboard during that time.
+- **Regression tests:** four in `Admin/ModerationTest`, for example `test_an_admin_cannot_approve_a_text_that_changed_after_they_opened_it`, and one in `DashboardTest`
+
+### 9. An employer kept the resume after a withdrawal
+
+- **Problem:** after a candidate withdrew, the employer could still download the resume and read the email and phone number.
+- **Root cause:** the download rule reused the general "can view" rule and ignored the application status.
+- **Fix:** `b81806e`. The employer gets 403 on the resume, and the contact details are hidden. The candidate and admins keep access.
+- **Regression test:** `ResumeDownloadTest::test_the_employer_loses_the_resume_and_contact_details_after_a_withdrawal`
+
 ## 4. Known risks, not fixed
 
-- An employer can change the text of an opportunity while it waits for review or after it was approved, and no admin sees the new text.
-- An employer can still see the contact details and download the resume after a candidate withdraws.
+- After a withdrawal the employer still sees the cover letter, which may contain contact details.
+- API clients can approve without sending the submission date, so the version check is optional there.
 - Changing the account email does not ask for the current password.
 - Registration still says when an email is already used. It is now limited to 10 tries per minute.
 - The content security policy does not limit scripts yet, because the inline scripts of Ziggy and Inertia need a nonce first.
@@ -90,4 +105,4 @@ These defects come from this audit. The pull requests have no mentor comments on
 
 ## 5. Test result
 
-`php artisan test` on SQLite: 255 passed, 1 skipped (it needs MySQL). Before this task: 240 passed, 1 skipped.
+`php artisan test` on SQLite: 261 passed, 1 skipped (it needs MySQL). Before this task: 240 passed, 1 skipped.
