@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Application;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -92,6 +94,20 @@ class ProfileTest extends TestCase
 
         $this->assertModelExists($owner);
         $this->assertAuthenticatedAs($owner);
+    }
+
+    public function test_deleting_an_account_also_deletes_the_resumes_it_sent(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('resumes/mine.pdf', '%PDF');
+        Storage::disk('local')->put('resumes/other.pdf', '%PDF');
+        $application = Application::factory()->create(['resume_path' => 'resumes/mine.pdf']);
+        Application::factory()->create(['resume_path' => 'resumes/other.pdf']);
+
+        $this->actingAs($application->candidateProfile->user)->delete('/profile', ['password' => 'password']);
+
+        Storage::disk('local')->assertMissing('resumes/mine.pdf');
+        Storage::disk('local')->assertExists('resumes/other.pdf');
     }
 
     public function test_correct_password_must_be_provided_to_delete_account(): void

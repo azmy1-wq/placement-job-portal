@@ -90,7 +90,7 @@ class DashboardTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('timeline', 2)
                 ->where('timeline.0.status', 'rejected')
-                ->where('timeline.0.slug', null)
+                ->where('timeline.0.slug', $closed->opportunity->slug)
                 ->missing('timeline.0.note')
                 ->where('timeline.1.opportunity', $open->opportunity->title)
                 ->where('timeline.1.slug', $open->opportunity->slug));

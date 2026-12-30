@@ -3,6 +3,7 @@ import AppIcon from '@/Components/AppIcon.vue';
 import ApplicationLogo from '@/Components/ApplicationLogo.vue';
 import FlashMessage from '@/Components/FlashMessage.vue';
 import RoleBadge from '@/Components/RoleBadge.vue';
+import ToastMessage from '@/Components/ToastMessage.vue';
 import { Link } from '@inertiajs/vue3';
 import { onMounted, onUnmounted, ref } from 'vue';
 import SidebarContent from './Partials/SidebarContent.vue';
@@ -111,5 +112,7 @@ onUnmounted(() => {
                 <slot />
             </div>
         </main>
+
+        <ToastMessage />
     </div>
 </template>

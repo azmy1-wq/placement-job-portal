@@ -124,4 +124,12 @@ class Opportunity extends Model
         return $this->status === OpportunityStatus::Published
             && ($this->deadline_at === null || $this->deadline_at->isFuture());
     }
+
+    /**
+     * Published at some point and not taken down. It may be closed or past its deadline.
+     */
+    public function isPublic(): bool
+    {
+        return in_array($this->status, [OpportunityStatus::Published, OpportunityStatus::Closed], true);
+    }
 }

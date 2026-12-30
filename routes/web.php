@@ -29,6 +29,11 @@ Route::middleware('auth')->group(function () {
 Route::get('/opportunities', [OpportunityController::class, 'index'])->name('opportunities.index');
 Route::get('/opportunities/{opportunity:slug}', [OpportunityController::class, 'show'])->name('opportunities.show');
 
+Route::get('/opportunities/{opportunity:slug}/apply', [Candidate\ApplicationController::class, 'create'])
+    ->middleware(['auth', 'verified'])->name('opportunities.apply');
+Route::post('/opportunities/{opportunity:slug}/applications', [Candidate\ApplicationController::class, 'store'])
+    ->middleware(['auth', 'verified', 'role:candidate', 'throttle:20,1'])->name('opportunities.applications.store');
+
 Route::middleware(['auth', 'verified', 'role:candidate'])->prefix('candidate')->name('candidate.')->group(function () {
     Route::get('/profile', [Candidate\ProfileController::class, 'show'])->name('profile.show');
     Route::post('/profile', [Candidate\ProfileController::class, 'store'])->name('profile.store');
