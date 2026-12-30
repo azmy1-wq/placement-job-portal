@@ -161,6 +161,10 @@ $env:DB_DATABASE = "placement_job_portal_profile"
 php scripts/profile-admin-queries.php --fill
 ```
 
+## Deployment
+
+[docs/RUNBOOK.md](docs/RUNBOOK.md) covers the production settings, the release steps, backups, monitoring and rollback. The portal is not deployed yet.
+
 ## Branches
 
 - `main` holds stable code.
