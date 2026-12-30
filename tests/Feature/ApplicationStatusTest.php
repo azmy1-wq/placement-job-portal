@@ -9,6 +9,7 @@ use App\Models\Application;
 use App\Models\Company;
 use App\Models\User;
 use App\Notifications\ApplicationStatusChangedNotification;
+use App\Notifications\NewApplicationNotification;
 use App\Services\ApplicationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -136,14 +137,15 @@ class ApplicationStatusTest extends TestCase
         $this->post($url)->assertForbidden();
     }
 
-    public function test_applying_again_tells_the_employer_but_a_first_application_does_not(): void
+    public function test_a_first_application_and_one_after_a_withdrawal_both_tell_the_employer(): void
     {
         Notification::fake();
         $service = app(ApplicationService::class);
         $first = Application::factory()->make()->candidateProfile;
 
         $service->apply($first, $this->application->opportunity, 'Hello', null);
-        Notification::assertNothingSent();
+        Notification::assertSentToTimes($this->employer, NewApplicationNotification::class, 1);
+        Notification::assertCount(1);
         $this->assertDatabaseEmpty('activity_logs');
 
         $this->setStatus(ApplicationStatus::Withdrawn);
