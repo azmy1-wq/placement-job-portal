@@ -16,6 +16,7 @@ const formatTime = (iso) => new Date(iso).toLocaleString('en', { dateStyle: 'med
             <p v-if="entry.properties.title || entry.properties.name" class="text-gray-900">
                 {{ entry.properties.title ?? entry.properties.name }}
             </p>
+            <p v-if="entry.properties.previous_name" class="text-gray-600">Before: {{ entry.properties.previous_name }}</p>
             <p v-if="entry.properties.to" class="text-gray-600">
                 {{ label(entry.properties.from) }} to {{ label(entry.properties.to).toLowerCase() }}
             </p>
