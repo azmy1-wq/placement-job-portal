@@ -30,7 +30,10 @@ class OpportunityController extends Controller
      */
     public function show(Request $request, Opportunity $opportunity): OpportunityResource
     {
-        Gate::forUser($request->user('sanctum'))->authorize('view', $opportunity);
+        $user = $request->user('sanctum');
+
+        // This route is public, so the "active" middleware does not run. A suspended account counts as a guest.
+        Gate::forUser($user?->isActive() ? $user : null)->authorize('view', $opportunity);
 
         return $this->resource($opportunity);
     }

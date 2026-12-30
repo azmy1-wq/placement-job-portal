@@ -88,4 +88,14 @@ class OpportunityTest extends TestCase
             ->getJson("/api/v1/opportunities/{$draft->id}")->assertOk()->assertJsonPath('data.status', 'draft');
         $this->getJson('/api/v1/opportunities/999999')->assertNotFound();
     }
+
+    public function test_a_suspended_employer_cannot_read_their_drafts(): void
+    {
+        $company = Company::factory()->verified()->create();
+        $draft = Opportunity::factory()->for($company)->create();
+        $token = $company->owner->createToken('api')->plainTextToken;
+        $company->owner->forceFill(['status' => 'suspended'])->save();
+
+        $this->withToken($token)->getJson("/api/v1/opportunities/{$draft->id}")->assertForbidden();
+    }
 }
