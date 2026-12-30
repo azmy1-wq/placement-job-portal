@@ -14,8 +14,13 @@ const linksByRole = {
     employer: [
         { name: 'employer.company.show', active: 'employer.company.*', label: 'My company', icon: 'building' },
         { name: 'employer.opportunities.index', active: 'employer.opportunities.*', label: 'My opportunities', icon: 'list' },
+        { name: 'employer.candidates.index', active: 'employer.candidates.*', label: 'Find candidates', icon: 'user' },
     ],
-    admin: [],
+    admin: [
+        { name: 'admin.companies.index', active: 'admin.companies.*', label: 'Companies', icon: 'building' },
+        { name: 'admin.opportunities.index', active: 'admin.opportunities.*', label: 'Moderation', icon: 'list' },
+        { name: 'admin.activity.index', active: 'admin.activity.*', label: 'Activity log', icon: 'clock' },
+    ],
 };
 
 const navLinks = computed(() => [

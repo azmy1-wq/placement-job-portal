@@ -14,6 +14,11 @@ class CompanyPolicy
             || ($user !== null && ($user->hasRole(UserRole::Admin) || $user->ownsCompany($company->id)));
     }
 
+    public function verify(User $user, Company $company): bool
+    {
+        return $user->hasRole(UserRole::Admin);
+    }
+
     public function create(User $user): bool
     {
         return $user->hasRole(UserRole::Employer);

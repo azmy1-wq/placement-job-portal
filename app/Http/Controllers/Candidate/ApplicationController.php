@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Candidate;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Candidate\StoreApplicationRequest;
+use App\Models\Application;
 use App\Models\Opportunity;
 use App\Services\ApplicationService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class ApplicationController extends Controller
 {
@@ -29,5 +32,14 @@ class ApplicationController extends Controller
 
         return to_route('opportunities.show', $opportunity)
             ->with('toast', "Application sent to {$opportunity->company->name}.");
+    }
+
+    public function withdraw(Request $request, Application $application, ApplicationService $applications): RedirectResponse
+    {
+        Gate::authorize('withdraw', $application);
+
+        $applications->withdraw($application, $request->user());
+
+        return back()->with('toast', 'Application withdrawn.');
     }
 }

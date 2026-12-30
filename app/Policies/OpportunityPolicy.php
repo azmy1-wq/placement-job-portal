@@ -20,6 +20,22 @@ class OpportunityPolicy
             || ($user !== null && ($user->hasRole(UserRole::Admin) || $user->ownsCompany($opportunity->company_id)));
     }
 
+    /**
+     * Still allowed after a removal, because the applications are kept.
+     */
+    public function viewApplications(User $user, Opportunity $opportunity): bool
+    {
+        return $user->ownsCompany($opportunity->company_id);
+    }
+
+    /**
+     * Moderation. An admin can take an opportunity down but never edit it.
+     */
+    public function remove(User $user, Opportunity $opportunity): bool
+    {
+        return $user->hasRole(UserRole::Admin);
+    }
+
     public function create(User $user): bool
     {
         return $user->hasRole(UserRole::Employer) && $user->company !== null;

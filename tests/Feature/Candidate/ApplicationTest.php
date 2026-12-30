@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
+use ZipArchive;
 
 class ApplicationTest extends TestCase
 {
@@ -50,6 +51,24 @@ class ApplicationTest extends TestCase
         return self::upload($name, "%PDF-1.4\n%%EOF\n".str_repeat(' ', $padding));
     }
 
+    /**
+     * @param  list<string>  $entries
+     */
+    public static function archive(string $name, array $entries): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'resume');
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::OVERWRITE);
+
+        foreach ($entries as $entry) {
+            $zip->addFromString($entry, '<xml/>');
+        }
+
+        $zip->close();
+
+        return new UploadedFile($path, $name, test: true);
+    }
+
     private function showUrl(): string
     {
         return "/opportunities/{$this->opportunity->slug}";
@@ -80,13 +99,21 @@ class ApplicationTest extends TestCase
         $application = Application::query()->sole();
         $this->assertSame($this->profile->id, $application->candidate_profile_id);
         $this->assertSame(ApplicationStatus::Submitted, $application->status);
-        $this->assertStringNotContainsString('cv', $application->resume_path);
+        $this->assertMatchesRegularExpression('#^resumes/[0-9a-f-]{36}\.pdf$#', $application->resume_path);
         Storage::disk('local')->assertExists($application->resume_path);
 
         $history = $application->statusHistories()->sole();
         $this->assertNull($history->from_status);
         $this->assertSame($this->profile->user_id, $history->changed_by);
         $this->assertState('applied');
+    }
+
+    public function test_a_word_document_is_accepted(): void
+    {
+        $this->apply(['resume' => self::archive('cv.DOCX', ['[Content_Types].xml', '_rels/.rels', 'word/document.xml'])])
+            ->assertSessionHasNoErrors();
+
+        $this->assertStringEndsWith('.docx', Application::query()->sole()->resume_path);
     }
 
     public function test_the_resume_is_optional(): void
@@ -116,9 +143,11 @@ class ApplicationTest extends TestCase
         return [
             'no cover letter' => ['cover_letter', fn () => ['cover_letter' => '  ']],
             'cover letter too long' => ['cover_letter', fn () => ['cover_letter' => str_repeat('a', 5001)]],
-            'wrong extension' => ['resume', fn () => ['resume' => self::pdf('resume.docx')]],
+            'unsupported type' => ['resume', fn () => ['resume' => self::upload('resume.txt', 'Hello')]],
+            'pdf named docx' => ['resume', fn () => ['resume' => self::pdf('resume.docx')]],
+            'zip named docx' => ['resume', fn () => ['resume' => self::archive('resume.docx', ['notes.txt'])]],
             'renamed file' => ['resume', fn () => ['resume' => self::upload('resume.pdf', '<?php echo 1;')]],
-            'too large' => ['resume', fn () => ['resume' => self::pdf(padding: 2048 * 1024)]],
+            'too large' => ['resume', fn () => ['resume' => self::pdf(padding: 5120 * 1024)]],
         ];
     }
 

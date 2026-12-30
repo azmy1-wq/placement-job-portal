@@ -4,7 +4,8 @@ import PrimaryLink from '@/Components/PrimaryLink.vue';
 import StatusBadge from '@/Components/StatusBadge.vue';
 import { useCountdown } from '@/Composables/useCountdown';
 import { formatDate } from '@/Composables/useFormat';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 const props = defineProps({
     opportunity: { type: Object, required: true },
@@ -17,6 +18,15 @@ defineEmits(['open']);
 const { remaining, text, isUrgent } = useCountdown(props.opportunity.deadline_at, () =>
     router.reload({ only: ['opportunity', 'apply'] }),
 );
+
+const confirming = ref(false);
+const withdrawal = useForm({});
+
+const withdraw = () =>
+    withdrawal.post(route('applications.withdraw', props.apply.application.id), {
+        preserveScroll: true,
+        onFinish: () => (confirming.value = false),
+    });
 
 const buttonClass =
     'flex min-h-11 w-full items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold';
@@ -53,6 +63,32 @@ const buttonClass =
                 Sent on {{ formatDate(apply.application.applied_at) }}
                 <StatusBadge :status="apply.application.status" />
             </p>
+            <template v-if="apply.can_withdraw">
+                <button
+                    v-if="!confirming"
+                    type="button"
+                    class="mt-2 rounded py-2 text-sm font-medium text-red-700 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    @click="confirming = true"
+                >
+                    Withdraw application
+                </button>
+                <div v-else class="mt-2 text-sm">
+                    <p class="text-gray-900">Withdraw? The employer will be told.</p>
+                    <div class="flex gap-4">
+                        <button
+                            type="button"
+                            class="py-2 font-medium text-red-700 hover:underline disabled:opacity-60"
+                            :disabled="withdrawal.processing"
+                            @click="withdraw"
+                        >
+                            Yes, withdraw
+                        </button>
+                        <button type="button" class="py-2 font-medium text-gray-700 hover:underline" @click="confirming = false">
+                            Keep it
+                        </button>
+                    </div>
+                </div>
+            </template>
         </template>
 
         <template v-else-if="apply.state === 'closed'">

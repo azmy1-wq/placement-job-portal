@@ -42,7 +42,13 @@ defineProps({
                                 {{ label(opportunity.status) }}, {{ label(opportunity.type) }}, {{ label(opportunity.work_mode) }}
                             </p>
                         </div>
-                        <div v-if="opportunity.status !== 'removed'" class="flex gap-4 text-sm text-indigo-600">
+                        <div class="flex flex-wrap gap-4 text-sm text-indigo-600">
+                            <Link
+                                v-if="opportunity.status !== 'draft'"
+                                :href="route('employer.opportunities.applications.index', opportunity.id)"
+                            >
+                                Applicants
+                            </Link>
                             <Link
                                 v-if="opportunity.status === 'draft' && companyIsVerified"
                                 :href="route('employer.opportunities.publish', opportunity.id)"
@@ -59,8 +65,14 @@ defineProps({
                             >
                                 Close
                             </Link>
-                            <Link :href="route('employer.opportunities.edit', opportunity.id)">Edit</Link>
                             <Link
+                                v-if="opportunity.status !== 'removed'"
+                                :href="route('employer.opportunities.edit', opportunity.id)"
+                            >
+                                Edit
+                            </Link>
+                            <Link
+                                v-if="opportunity.status !== 'removed'"
                                 :href="route('employer.opportunities.destroy', opportunity.id)"
                                 method="delete"
                                 as="button"

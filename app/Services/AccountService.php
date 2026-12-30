@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Exceptions\BusinessRuleException;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class AccountService
@@ -38,7 +39,11 @@ class AccountService
 
         $resumes = $user->candidateProfile?->applications()->pluck('resume_path')->all() ?? [];
 
-        $user->delete();
+        DB::transaction(function () use ($user): void {
+            // No foreign key reaches this table, so the database would leave the rows behind.
+            $user->notifications()->delete();
+            $user->delete();
+        });
 
         // The database rows go with the user, but the files do not.
         $this->applications->deleteResumes($resumes);
