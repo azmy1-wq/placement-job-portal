@@ -10,6 +10,7 @@ use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class ModerationService
@@ -106,10 +107,14 @@ class ModerationService
         });
     }
 
-    public function approveOpportunity(Opportunity $opportunity, User $admin): void
+    public function approveOpportunity(Opportunity $opportunity, User $admin, ?Carbon $reviewedVersion = null): void
     {
-        DB::transaction(function () use ($opportunity, $admin): void {
+        DB::transaction(function () use ($opportunity, $admin, $reviewedVersion): void {
             $opportunity = $this->lockPending($opportunity);
+
+            if ($reviewedVersion !== null && ! $reviewedVersion->equalTo($opportunity->submitted_at)) {
+                throw new BusinessRuleException('The employer changed this opportunity after you opened it. Read it again before approving.');
+            }
 
             // Both can change while the opportunity waits in the queue.
             if (! $opportunity->company->isVerified()) {

@@ -7,6 +7,7 @@ import StatusBadge from '@/Components/StatusBadge.vue';
 import { label } from '@/Composables/useLabels';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
 
 defineProps({
     completeness: { type: Object, required: true },
@@ -23,6 +24,9 @@ const stepLabels = {
     skills: 'At least one skill',
     background: 'Education or experience',
 };
+
+/** The timeline entry whose withdrawal is waiting for a confirmation. */
+const confirming = ref(null);
 
 const formatDate = (iso) =>
     new Date(iso).toLocaleDateString('en', { dateStyle: 'medium' });
@@ -138,6 +142,30 @@ const formatDate = (iso) =>
                                     <template v-else>{{ change.opportunity }}</template>
                                 </p>
                                 <p class="text-sm text-gray-600">{{ change.company }}</p>
+                                <template v-if="change.withdraw_id">
+                                    <button
+                                        v-if="confirming !== change.id"
+                                        type="button"
+                                        class="py-2 text-sm font-medium text-red-700 hover:underline"
+                                        @click="confirming = change.id"
+                                    >
+                                        Withdraw<span class="sr-only"> from {{ change.opportunity }}</span>
+                                    </button>
+                                    <div v-else class="flex flex-wrap gap-4 text-sm font-medium">
+                                        <Link
+                                            :href="route('applications.withdraw', change.withdraw_id)"
+                                            method="post"
+                                            as="button"
+                                            preserve-scroll
+                                            class="py-2 text-red-700 hover:underline"
+                                        >
+                                            Yes, withdraw
+                                        </Link>
+                                        <button type="button" class="py-2 text-gray-700 hover:underline" @click="confirming = null">
+                                            Keep it
+                                        </button>
+                                    </div>
+                                </template>
                             </div>
                             <div class="mt-1 flex shrink-0 items-center gap-3 sm:mt-0">
                                 <StatusBadge :status="change.status" />

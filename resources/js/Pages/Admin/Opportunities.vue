@@ -68,6 +68,7 @@ const filter = (event) => router.get(route('admin.opportunities.index'), { statu
                                 <Link
                                     :href="route('admin.opportunities.approve', opportunity.id)"
                                     method="patch"
+                                    :data="{ submitted_at: opportunity.submitted_at }"
                                     as="button"
                                     preserve-scroll
                                     class="py-2 text-indigo-600 hover:underline"

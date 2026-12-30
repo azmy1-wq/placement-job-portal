@@ -59,7 +59,8 @@ class NewPasswordController extends Controller
         }
 
         throw ValidationException::withMessages([
-            'email' => [trans($status)],
+            // One message for every failure, so it does not reveal whether the account exists.
+            'email' => [trans(Password::INVALID_TOKEN)],
         ]);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\OpportunityStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ApproveOpportunityRequest;
 use App\Http\Requests\Admin\ModerationReasonRequest;
 use App\Models\Opportunity;
 use App\Services\ModerationService;
@@ -40,11 +41,11 @@ class OpportunityController extends Controller
         ]);
     }
 
-    public function approve(Request $request, Opportunity $opportunity): RedirectResponse
+    public function approve(ApproveOpportunityRequest $request, Opportunity $opportunity): RedirectResponse
     {
         Gate::authorize('review', $opportunity);
 
-        $this->moderation->approveOpportunity($opportunity, $request->user());
+        $this->moderation->approveOpportunity($opportunity, $request->user(), $request->reviewedVersion());
 
         return back()->with('success', "{$opportunity->title} is published.");
     }

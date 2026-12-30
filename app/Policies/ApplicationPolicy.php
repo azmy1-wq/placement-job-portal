@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\UserRole;
 use App\Models\Application;
 use App\Models\Opportunity;
@@ -21,6 +22,10 @@ class ApplicationPolicy
      */
     public function downloadResume(User $user, Application $application): bool
     {
+        if ($application->status === ApplicationStatus::Withdrawn && $this->isRecruiter($user, $application)) {
+            return false;
+        }
+
         return $this->view($user, $application);
     }
 

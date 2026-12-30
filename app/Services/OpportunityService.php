@@ -34,16 +34,33 @@ class OpportunityService
     }
 
     /**
-     * The slug is kept, so links that were already shared still work.
+     * Admins approve a text, so a changed text goes back to them. Until then the opportunity is offline.
      *
      * @param  array<string, mixed>  $data
      */
-    public function update(Opportunity $opportunity, array $data): void
+    public function update(Opportunity $opportunity, array $data, User $actor): void
     {
-        DB::transaction(function () use ($opportunity, $data): void {
-            $opportunity->update(Arr::except($data, 'skills'));
+        DB::transaction(function () use ($opportunity, $data, $actor): void {
+            // Read again under a lock: an admin may have approved or removed it since the page was loaded.
+            $opportunity = Opportunity::query()->lockForUpdate()->findOrFail($opportunity->id);
+            $previous = $opportunity->status;
 
-            $this->syncSkills($opportunity, $data);
+            $opportunity->fill(Arr::except($data, 'skills'));
+            $changed = $opportunity->isDirty();
+            $opportunity->save();
+            $changed = $this->syncSkills($opportunity, $data) || $changed;
+
+            if (! $changed) {
+                return;
+            }
+
+            if (in_array($previous, [OpportunityStatus::Closed, OpportunityStatus::Removed], true)) {
+                throw new BusinessRuleException('A closed or removed opportunity can no longer be changed.');
+            }
+
+            if (in_array($previous, [OpportunityStatus::PendingReview, OpportunityStatus::Published], true)) {
+                $this->sendToReview($opportunity, $previous, $actor);
+            }
         });
     }
 
@@ -65,16 +82,7 @@ class OpportunityService
                 throw new BusinessRuleException('Set a deadline in the future before submitting.');
             }
 
-            $opportunity->status = OpportunityStatus::PendingReview;
-            $opportunity->submitted_at = now();
-            $opportunity->review_note = null;
-            $opportunity->save();
-
-            $this->activity->record(ActivityAction::OpportunitySubmitted, $opportunity, $actor, [
-                'title' => $opportunity->title,
-                'from' => $previous,
-                'to' => OpportunityStatus::PendingReview,
-            ]);
+            $this->sendToReview($opportunity, $previous, $actor);
         });
     }
 
@@ -107,19 +115,35 @@ class OpportunityService
         $opportunity->delete();
     }
 
+    private function sendToReview(Opportunity $opportunity, OpportunityStatus $previous, User $actor): void
+    {
+        $opportunity->status = OpportunityStatus::PendingReview;
+        $opportunity->submitted_at = now();
+        $opportunity->review_note = null;
+        $opportunity->save();
+
+        $this->activity->record(ActivityAction::OpportunitySubmitted, $opportunity, $actor, [
+            'title' => $opportunity->title,
+            'from' => $previous,
+            'to' => OpportunityStatus::PendingReview,
+        ]);
+    }
+
     /**
      * @param  array{skills?: list<array{id: int, is_required: bool}>}  $data
      */
-    private function syncSkills(Opportunity $opportunity, array $data): void
+    private function syncSkills(Opportunity $opportunity, array $data): bool
     {
         if (! array_key_exists('skills', $data)) {
-            return;
+            return false;
         }
 
-        $opportunity->skills()->sync(
+        $changes = $opportunity->skills()->sync(
             collect($data['skills'])->mapWithKeys(fn (array $skill): array => [
                 $skill['id'] => ['is_required' => $skill['is_required']],
             ])
         );
+
+        return array_filter($changes) !== [];
     }
 }

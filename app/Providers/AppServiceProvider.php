@@ -50,6 +50,15 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(30)->by($request->ip()),
         ]);
 
+        // The login form already limits each account. This one stops one address from trying many accounts.
+        RateLimiter::for('login', fn (Request $request): Limit => Limit::perMinute(30)->by($request->ip()));
+
+        RateLimiter::for('guest-forms', fn (Request $request): Limit => Limit::perMinute(10)->by($request->ip()));
+
+        // Forms that check the current password, so an open session cannot be used to guess it.
+        RateLimiter::for('password-check', fn (Request $request): Limit => Limit::perMinute(6)
+            ->by($request->user()?->id ?? $request->ip()));
+
         Vite::prefetch(concurrency: 3);
     }
 }

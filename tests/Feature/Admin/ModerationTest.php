@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Application;
 use App\Models\Company;
 use App\Models\Opportunity;
+use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -220,5 +221,78 @@ class ModerationTest extends TestCase
             ->where('entries.data.0.user.name', $this->admin->name));
         $this->get('/admin/activity?action=company.rejected')->assertInertia(fn (Assert $page) => $page->has('entries.data', 0));
         $this->get('/admin/activity?action[]=x')->assertInertia(fn (Assert $page) => $page->has('entries.data', 1));
+    }
+
+    public function test_editing_a_published_opportunity_sends_it_back_to_review(): void
+    {
+        $opportunity = Opportunity::factory()->published()->for(Company::factory()->verified())->create();
+        $url = "/employer/opportunities/{$opportunity->id}";
+        $same = $this->editable($opportunity);
+        $this->actingAs($opportunity->company->owner);
+
+        $this->put($url, $same)->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertSame(OpportunityStatus::Published, $opportunity->refresh()->status);
+
+        $this->put($url, [...$same, 'title' => 'Send me money'])->assertSessionHas('success');
+        $this->assertSame(OpportunityStatus::PendingReview, $opportunity->refresh()->status);
+        $this->assertSame(['opportunity.submitted'], $this->loggedActions());
+
+        $this->app['auth']->forgetGuards();
+        $this->get("/opportunities/{$opportunity->slug}")->assertForbidden();
+    }
+
+    public function test_changing_only_the_skills_also_needs_a_new_review(): void
+    {
+        $opportunity = Opportunity::factory()->published()->create();
+        $skill = Skill::factory()->create();
+
+        $this->actingAs($opportunity->company->owner)->put("/employer/opportunities/{$opportunity->id}", [
+            ...$this->editable($opportunity),
+            'skills' => [['id' => $skill->id, 'is_required' => true]],
+        ]);
+
+        $this->assertSame(OpportunityStatus::PendingReview, $opportunity->refresh()->status);
+    }
+
+    public function test_an_admin_cannot_approve_a_text_that_changed_after_they_opened_it(): void
+    {
+        $opportunity = Opportunity::factory()->pendingReview()->for(Company::factory()->verified())->create(['submitted_at' => now()->subDay()]);
+        $seen = $this->get('/admin/opportunities')->viewData('page')['props']['opportunities']['data'][0]['submitted_at'];
+
+        $this->actingAs($opportunity->company->owner)
+            ->put("/employer/opportunities/{$opportunity->id}", [...$this->editable($opportunity), 'title' => 'Swapped']);
+
+        $this->actingAs($this->admin)->patch("/admin/opportunities/{$opportunity->id}/approve", ['submitted_at' => $seen])->assertSessionHas('error');
+        $this->assertSame(OpportunityStatus::PendingReview, $opportunity->refresh()->status);
+
+        $seen = $opportunity->submitted_at->toJSON();
+        $this->patch("/admin/opportunities/{$opportunity->id}/approve", ['submitted_at' => $seen])->assertSessionHas('success');
+        $this->assertSame(OpportunityStatus::Published, $opportunity->refresh()->status);
+    }
+
+    public function test_a_closed_opportunity_cannot_be_rewritten(): void
+    {
+        $opportunity = Opportunity::factory()->closed()->create(['title' => 'Approved title']);
+
+        $this->actingAs($opportunity->company->owner)
+            ->put("/employer/opportunities/{$opportunity->id}", [...$this->editable($opportunity), 'title' => 'Swapped'])
+            ->assertSessionHas('error');
+
+        $this->assertSame('Approved title', $opportunity->refresh()->title);
+    }
+
+    /**
+     * What the edit form sends when nothing was changed.
+     *
+     * @return array<string, mixed>
+     */
+    private function editable(Opportunity $opportunity): array
+    {
+        return [
+            ...$opportunity->only(['title', 'description', 'city', 'min_years_experience', 'salary_min', 'salary_max', 'currency']),
+            'type' => $opportunity->type->value,
+            'work_mode' => $opportunity->work_mode->value,
+            'deadline_at' => $opportunity->deadline_at?->toJSON(),
+        ];
     }
 }

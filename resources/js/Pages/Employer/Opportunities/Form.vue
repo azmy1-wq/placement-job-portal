@@ -79,6 +79,9 @@ const submit = () => {
 
         <div class="mx-auto max-w-3xl py-12">
             <PageCard>
+                <p v-if="opportunity?.status === 'published'" class="mb-4 text-sm text-gray-600">
+                    This opportunity is online. If you change it, it goes offline until an admin approves the new version.
+                </p>
                 <form class="space-y-4" @submit.prevent="submit">
                     <FormField id="title" v-model="form.title" label="Title" :error="form.errors.title" required />
                     <FormField id="description" v-model="form.description" as="textarea" label="Description" :error="form.errors.description" required />

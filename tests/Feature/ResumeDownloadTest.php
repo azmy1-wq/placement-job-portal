@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class ResumeDownloadTest extends TestCase
@@ -69,5 +70,23 @@ class ResumeDownloadTest extends TestCase
     public function test_laravel_does_not_serve_the_private_disk_itself(): void
     {
         $this->assertFalse(Route::has('storage.local'));
+    }
+
+    public function test_the_employer_loses_the_resume_and_contact_details_after_a_withdrawal(): void
+    {
+        $candidate = $this->application->candidateProfile->user;
+        $employer = $this->application->opportunity->company->owner;
+        $this->actingAs($candidate)->post("/applications/{$this->application->id}/withdraw")->assertSessionHas('toast');
+
+        $this->actingAs($employer)->get($this->url)->assertForbidden();
+        $this->assertFalse($employer->can('view', $this->application->candidateProfile));
+        $this->get("/employer/opportunities/{$this->application->opportunity_id}/applications")
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('applicants.data.0.status', 'withdrawn')
+                ->where('applicants.data.0.has_resume', false)
+                ->where('applicants.data.0.candidate.email', null)
+                ->where('applicants.data.0.candidate.phone', null));
+
+        $this->actingAs($candidate)->get($this->url)->assertOk();
     }
 }

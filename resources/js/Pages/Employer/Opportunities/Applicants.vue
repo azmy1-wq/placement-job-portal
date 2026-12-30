@@ -52,7 +52,7 @@ const moveTo = (application, status) => {
                             {{ application.candidate.years_experience === 1 ? 'year' : 'years' }} of experience, applied on
                             {{ formatDate(application.applied_at) }}
                         </p>
-                        <p class="mt-1 text-sm text-gray-600">
+                        <p v-if="application.candidate.email" class="mt-1 text-sm text-gray-600">
                             <a :href="`mailto:${application.candidate.email}`" class="text-indigo-600 hover:underline">{{ application.candidate.email }}</a>
                             <template v-if="application.candidate.phone">, {{ application.candidate.phone }}</template>
                         </p>
