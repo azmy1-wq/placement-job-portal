@@ -75,9 +75,9 @@ const experienceFields = [
 
     <AuthenticatedLayout>
         <template #header>
-            <h2 class="text-xl font-semibold leading-tight text-gray-800">
+            <h1 class="text-xl font-semibold leading-tight text-gray-800">
                 My profile
-            </h2>
+            </h1>
         </template>
 
         <div class="mx-auto max-w-3xl space-y-6 py-12">
@@ -93,7 +93,7 @@ const experienceFields = [
                         Let employers find my profile
                     </label>
                     <div class="flex gap-4">
-                        <PrimaryButton :disabled="form.processing">Save</PrimaryButton>
+                        <PrimaryButton :processing="form.processing">Save</PrimaryButton>
                         <DangerButton v-if="profile" type="button" @click="router.delete(route('candidate.profile.destroy'))">
                             Delete
                         </DangerButton>
@@ -119,7 +119,7 @@ const experienceFields = [
                             <option v-for="skill in availableSkills" :key="skill.id" :value="skill.id">{{ skill.name }}</option>
                         </FormField>
                         <InputError :message="Object.values(skillForm.errors)[0]" />
-                        <PrimaryButton :disabled="skillForm.processing">Save skills</PrimaryButton>
+                        <PrimaryButton :processing="skillForm.processing">Save skills</PrimaryButton>
                     </form>
                 </PageCard>
 

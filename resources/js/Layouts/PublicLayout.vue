@@ -20,7 +20,7 @@ import { Link } from '@inertiajs/vue3';
                 </div>
             </div>
         </nav>
-        <main>
+        <main class="px-4 sm:px-6 lg:px-8">
             <slot />
         </main>
     </div>

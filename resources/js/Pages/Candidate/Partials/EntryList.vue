@@ -66,7 +66,7 @@ const remove = (entry) =>
                 :error="form.errors[field.name]"
             />
             <div class="flex gap-4 sm:col-span-2">
-                <PrimaryButton :disabled="form.processing">{{ editing ? 'Save' : 'Add' }}</PrimaryButton>
+                <PrimaryButton :processing="form.processing">{{ editing ? 'Save' : 'Add' }}</PrimaryButton>
                 <SecondaryButton v-if="editing" @click="start(null)">Cancel</SecondaryButton>
             </div>
         </form>
