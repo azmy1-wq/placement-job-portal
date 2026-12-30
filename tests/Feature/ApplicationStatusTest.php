@@ -107,7 +107,7 @@ class ApplicationStatusTest extends TestCase
         $this->move('hired')->assertSessionHas('error');
         $this->move('withdrawn')->assertSessionHasErrors('status');
 
-        $this->patchJson("/employer/applications/{$this->application->id}/status", ['status' => 'hired'])->assertConflict();
+        $this->patchJson("/employer/applications/{$this->application->id}/status", ['status' => 'hired'])->assertUnprocessable();
     }
 
     public function test_only_the_employer_who_received_it_can_change_the_status(): void

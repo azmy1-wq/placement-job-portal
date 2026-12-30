@@ -6,10 +6,14 @@ use App\Models\Application;
 use App\Models\Company;
 use App\Models\Opportunity;
 use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,6 +39,15 @@ class AppServiceProvider extends ServiceProvider
             'company' => Company::class,
             'opportunity' => Opportunity::class,
             'user' => User::class,
+        ]);
+
+        RateLimiter::for('api', fn (Request $request): Limit => Limit::perMinute(60)
+            ->by($request->user()?->id ?? $request->ip()));
+
+        // The address limit stops one client from trying many accounts.
+        RateLimiter::for('api-auth', fn (Request $request): array => [
+            Limit::perMinute(5)->by(Str::lower($request->string('email')->toString()).'|'.$request->ip()),
+            Limit::perMinute(30)->by($request->ip()),
         ]);
 
         Vite::prefetch(concurrency: 3);

@@ -12,6 +12,8 @@ use RuntimeException;
  */
 class BusinessRuleException extends RuntimeException
 {
+    protected int $status = 409;
+
     public function report(): bool
     {
         return true;
@@ -20,7 +22,7 @@ class BusinessRuleException extends RuntimeException
     public function render(Request $request): JsonResponse|RedirectResponse
     {
         if ($request->expectsJson()) {
-            return response()->json(['message' => $this->getMessage()], 409);
+            return response()->json(['message' => $this->getMessage()], $this->status);
         }
 
         return back()->with('error', $this->getMessage());

@@ -83,16 +83,25 @@ class CandidateSearch
     }
 
     /**
+     * Letters and digits only, so no LIKE wildcard or full-text operator gets through.
+     *
+     * @return list<string>
+     */
+    public function words(string $search): array
+    {
+        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_slice(array_values(array_diff(array_unique($words), self::STOP_WORDS)), 0, self::MAX_WORDS);
+    }
+
+    /**
      * Every word must start a word of the headline, the bio or a skill name.
      *
      * @param  Builder<CandidateProfile>  $query
      */
     private function matchWords(Builder $query, string $search): void
     {
-        // Letters and digits only, so no LIKE wildcard or full-text operator gets through.
-        $words = preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($search), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        foreach (array_slice(array_diff(array_unique($words), self::STOP_WORDS), 0, self::MAX_WORDS) as $word) {
+        foreach ($this->words($search) as $word) {
             $matches = $this->profilesMentioning($word);
             // Looked up first, so MySQL knows how few or many profiles the skill index will return.
             $skillIds = Skill::query()->where(fn (Builder $query) => $this->startsAWord($query, 'name', $word))->pluck('id');

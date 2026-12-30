@@ -14,7 +14,7 @@ class EnsureUserHasRole
      */
     public function handle(Request $request, Closure $next, string $role): Response
     {
-        abort_unless($request->user()?->hasRole(UserRole::from($role)) ?? false, 403);
+        abort_unless($request->user()?->hasRole(UserRole::from($role)) ?? false, 403, 'Your account type cannot do this.');
 
         return $next($request);
     }

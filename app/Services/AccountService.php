@@ -40,7 +40,8 @@ class AccountService
         $resumes = $user->candidateProfile?->applications()->pluck('resume_path')->all() ?? [];
 
         DB::transaction(function () use ($user): void {
-            // No foreign key reaches this table, so the database would leave the rows behind.
+            // No foreign key reaches these tables, so the database would leave the rows behind.
+            $user->tokens()->delete();
             $user->notifications()->delete();
             $user->delete();
         });

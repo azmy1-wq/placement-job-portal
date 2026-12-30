@@ -13,7 +13,6 @@ use App\Services\OpportunitySearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,7 +20,7 @@ class OpportunityController extends Controller
 {
     public function index(Request $request, OpportunitySearch $search): Response|RedirectResponse
     {
-        $filters = $this->filters($request);
+        $filters = $search->filters($request->query());
         $opportunities = $search->paginate($filters);
 
         // An old link can point past the end after offers have closed.
@@ -48,27 +47,6 @@ class OpportunityController extends Controller
             'opportunity' => OpportunityResource::make($opportunity->load(['company', 'skills']))->resolve(),
             'apply' => $this->applyPanel($request->user(), $opportunity, $applications),
         ]);
-    }
-
-    /**
-     * Unknown values are ignored rather than refused, because people edit and share these URLs.
-     *
-     * @return array{q: ?string, work_mode: ?WorkMode, type: ?OpportunityType, city: ?string}
-     */
-    private function filters(Request $request): array
-    {
-        $text = function (string $key) use ($request): ?string {
-            $value = $request->query($key);
-
-            return is_string($value) && trim($value) !== '' ? Str::limit(trim($value), 100, '') : null;
-        };
-
-        return [
-            'q' => $text('q'),
-            'work_mode' => WorkMode::tryFrom($text('work_mode') ?? ''),
-            'type' => OpportunityType::tryFrom($text('type') ?? ''),
-            'city' => $text('city'),
-        ];
     }
 
     /**
